@@ -1,0 +1,8 @@
+Build verification
+- Python compilation: passed.
+- All Jinja templates compiled: passed.
+- Populated role/section Jinja renders: 24 passed using fixture data and mock URL context. Not a Flask runtime test.
+- Additive migration against extracted baseline web schema: passed; initialized twice, legacy account preserved, no foreign-key violations.
+- SQLite domain tests: 15 passed (see test_results.txt).
+- Full Flask suite and browser HTTP integration: not run; Flask/Werkzeug unavailable in build environment.
+- Public hosting, user-device installation, historical field usability baseline: not verified.

@@ -1,0 +1,84 @@
+{
+  "source": "Executed isolated SQLite training trial; unguarded reference deliberately records without validation, not an observed legacy baseline.",
+  "tests_run": 15,
+  "failures": 0,
+  "errors": 0,
+  "skipped": 0,
+  "comparison": [
+    {
+      "case": "Unauthorized approval",
+      "unguarded_reference": "Accepted",
+      "guarded": "Blocked"
+    },
+    {
+      "case": "Duplicate receipt",
+      "unguarded_reference": "Accepted",
+      "guarded": "Blocked"
+    },
+    {
+      "case": "Missing verification token",
+      "unguarded_reference": "Accepted",
+      "guarded": "Blocked"
+    },
+    {
+      "case": "Out-of-sequence bill",
+      "unguarded_reference": "Accepted",
+      "guarded": "Blocked"
+    },
+    {
+      "case": "Negative request",
+      "unguarded_reference": "Accepted",
+      "guarded": "Blocked"
+    },
+    {
+      "case": "Insufficient stock",
+      "unguarded_reference": "Accepted",
+      "guarded": "Blocked"
+    }
+  ],
+  "scenario": {
+    "received_units": 11,
+    "allocated_units": 5,
+    "stock_before_count_correction": 6,
+    "stock_after_count_correction": 5,
+    "bill_points": 60,
+    "refund_points": 60,
+    "status": "Returned",
+    "allocation": [
+      {
+        "quantity": 3,
+        "code": "B-2",
+        "expiry": "2027-01-16"
+      },
+      {
+        "quantity": 2,
+        "code": "B-1",
+        "expiry": "2027-04-16"
+      }
+    ]
+  },
+  "metrics": {
+    "products": 1,
+    "eligible_units": 5,
+    "held_units": 0,
+    "expired_stock_units": 0,
+    "pending_po": 0,
+    "pending_requests": 1,
+    "blocked": 6,
+    "actions": 34,
+    "counts": 2,
+    "accurate_counts": 1,
+    "condition_checks": 2,
+    "condition_holds": 0,
+    "payments": 1,
+    "billing_discrepancies": 0,
+    "verified": 2,
+    "allocated": 2,
+    "returned": 1,
+    "requests": 2,
+    "delivered": 1,
+    "verification_seconds": 0.0,
+    "avg_action_ms": 0.1616743823446728
+  },
+  "foreign_key_violations": 0
+}

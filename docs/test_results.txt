@@ -1,0 +1,20 @@
+test_01_end_to_end_fefo_and_refund (test_review_core.ReviewWorkflowTests.test_01_end_to_end_fefo_and_refund) ... ok
+test_02_duplicate_reference_and_replay (test_review_core.ReviewWorkflowTests.test_02_duplicate_reference_and_replay) ... ok
+test_03_mismatch_and_expired_receipt (test_review_core.ReviewWorkflowTests.test_03_mismatch_and_expired_receipt) ... ok
+test_04_held_and_expired_stock_excluded (test_review_core.ReviewWorkflowTests.test_04_held_and_expired_stock_excluded) ... ok
+test_05_no_role_escalation_or_cross_scope (test_review_core.ReviewWorkflowTests.test_05_no_role_escalation_or_cross_scope) ... ok
+test_06_verification_and_restricted_item (test_review_core.ReviewWorkflowTests.test_06_verification_and_restricted_item) ... ok
+test_07_billing_payment_delivery_guards (test_review_core.ReviewWorkflowTests.test_07_billing_payment_delivery_guards) ... ok
+test_08_reconciliation_and_hold (test_review_core.ReviewWorkflowTests.test_08_reconciliation_and_hold) ... ok
+test_09_maintenance_and_access_revocation (test_review_core.ReviewWorkflowTests.test_09_maintenance_and_access_revocation) ... ok
+test_10_master_validation_and_archive (test_review_core.ReviewWorkflowTests.test_10_master_validation_and_archive) ... ok
+test_11_cancel_and_audit (test_review_core.ReviewWorkflowTests.test_11_cancel_and_audit) ... ok
+test_12_backup_and_integrity (test_review_core.ReviewWorkflowTests.test_12_backup_and_integrity) ... ok
+test_13_pdca_and_live_counts (test_review_core.ReviewWorkflowTests.test_13_pdca_and_live_counts) ... ok
+test_14_snapshot_price_and_cancel_paid (test_review_core.ReviewWorkflowTests.test_14_snapshot_price_and_cancel_paid) ... ok
+test_15_hold_after_allocation (test_review_core.ReviewWorkflowTests.test_15_hold_after_allocation) ... ok
+
+----------------------------------------------------------------------
+Ran 15 tests in 0.690s
+
+OK

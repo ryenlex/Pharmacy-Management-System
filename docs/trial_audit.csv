@@ -1,0 +1,35 @@
+id,actor,action,detail,result,elapsed_ms,created_at
+1,1,product_add,Training product #1 saved,Accepted,0.21348099994611403,2026-12-17T09:50:52+00:00
+2,1,supplier_add,Supplier #1 saved,Accepted,0.11875799998506409,2026-12-17T09:50:52+00:00
+3,1,pdca_note,PDCA evidence note recorded,Accepted,0.18468799999027397,2026-12-17T09:50:52+00:00
+4,4,po_create,PO #1 created; awaits approval,Accepted,0.22794199992404174,2026-12-17T09:50:52+00:00
+5,1,po_approve,PO #1 approved,Accepted,0.1408209999453902,2026-12-17T09:50:52+00:00
+6,5,po_ack,PO #1 acknowledged,Accepted,0.1384480000297117,2026-12-17T09:50:52+00:00
+7,4,receive,GRN #1; batch #1; Pass,Accepted,0.27021599998988677,2026-12-17T09:50:52+00:00
+8,4,po_create,PO #2 created; awaits approval,Accepted,0.10581899994122068,2026-12-17T09:50:52+00:00
+9,1,po_approve,PO #2 approved,Accepted,0.07491300004858203,2026-12-17T09:50:52+00:00
+10,5,po_ack,PO #2 acknowledged,Accepted,0.12343500009137642,2026-12-17T09:50:52+00:00
+11,4,receive,GRN #2; batch #2; Pass,Accepted,0.1940509999940332,2026-12-17T09:50:52+00:00
+12,6,request,Request #1 awaits fictional verification,Accepted,0.1344820000213076,2026-12-17T09:50:52+00:00
+13,1,pdca_note,PDCA evidence note recorded,Accepted,0.08020100005978748,2026-12-17T09:50:52+00:00
+14,6,request,Request #2 awaits fictional verification,Accepted,0.1010720000067522,2026-12-17T09:50:52+00:00
+15,2,verify,Request #2: Verified; Fictional checklist passed,Accepted,0.1616629999716679,2026-12-17T09:50:52+00:00
+16,6,po_approve,Permission denied,Blocked,0.04903299998204602,2026-12-17T09:50:52+00:00
+17,4,receive,Invalid or repeated workflow step,Blocked,0.10706099999424623,2026-12-17T09:50:52+00:00
+18,6,request,Fictional verification token required,Blocked,0.18143200009035354,2026-12-17T09:50:52+00:00
+19,3,bill,Invalid or repeated workflow step,Blocked,0.16557900005409465,2026-12-17T09:50:52+00:00
+20,6,request,Invalid quantity,Blocked,0.36499799989542225,2026-12-17T09:50:52+00:00
+21,2,allocate,Insufficient eligible training stock,Blocked,0.23451300000942865,2026-12-17T09:50:52+00:00
+22,2,verify,Request #1: Verified; Fictional checklist passed,Accepted,0.11030600001049606,2026-12-17T09:50:52+00:00
+23,2,allocate,Request #1: fictional stock allocated,Accepted,0.21314100001745828,2026-12-17T09:50:52+00:00
+24,3,bill,Demo bill #1: 60 points,Accepted,0.3060999999888736,2026-12-17T09:50:52+00:00
+25,3,pay,Bill #1: simulated payment recorded,Accepted,0.18489799992948974,2026-12-17T09:50:52+00:00
+26,3,assign_delivery,Request #1: fictional delivery assigned,Accepted,0.1467509999883987,2026-12-17T09:50:52+00:00
+27,7,deliver,Request #1: simulated completion,Accepted,0.17019599999912316,2026-12-17T09:50:52+00:00
+28,6,return_request,Request #1: return requested,Accepted,0.16861300002801727,2026-12-17T09:50:52+00:00
+29,3,settle_return,Request #1: demo refund 60 points; no stock returned to usable inventory,Accepted,0.26539799989677704,2026-12-17T09:50:52+00:00
+30,4,count,Batch #1 count recorded: Training count discrepancy,Accepted,0.1317779999681079,2026-12-17T09:50:52+00:00
+31,1,adjust,Batch #1 corrected: Verified training count,Accepted,0.1466109999910259,2026-12-17T09:50:52+00:00
+32,4,count,Batch #1 count recorded: Repeat training count,Accepted,0.08869299995239999,2026-12-17T09:50:52+00:00
+33,1,pdca_note,PDCA evidence note recorded,Accepted,0.09853799997472379,2026-12-17T09:50:52+00:00
+34,1,pdca_note,PDCA evidence note recorded,Accepted,0.0933000000031825,2026-12-17T09:50:52+00:00

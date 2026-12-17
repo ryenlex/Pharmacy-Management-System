@@ -490,6 +490,8 @@ def create_app(config=None):
                 name=f'Demo item {i:02}'
                 if not rows('SELECT id FROM medicines WHERE name=?',(name,)): conn().execute('INSERT INTO medicines(name,category,quantity,price,expiry_date,last_updated) VALUES(?,?,?,?,?,?)',(name,cat,qty,price,(date.today()+timedelta(days=days)).isoformat(),now()))
         click.echo('Fictional inventory seeded. Register a fictional customer in the website.')
+    from review.web import register as register_review
+    register_review(app)
     return app
 
 app=create_app()

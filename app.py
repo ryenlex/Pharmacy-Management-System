@@ -1,4 +1,4 @@
-"""Pharmacy 2.0 academic simulation. Desktop code is retained separately."""
+"""Pharmacy Handler academic simulation. Desktop code is retained separately."""
 import os, sqlite3, secrets, math, re, io
 from datetime import date, datetime, timedelta
 from pathlib import Path
@@ -29,6 +29,32 @@ def create_app(config=None):
         CREATE TABLE IF NOT EXISTS audit(id INTEGER PRIMARY KEY AUTOINCREMENT,actor TEXT NOT NULL,action TEXT NOT NULL,created_at TEXT NOT NULL);
         ''')
         if 'active' not in [r[1] for r in c.execute('PRAGMA table_info(users)')]: c.execute('ALTER TABLE users ADD COLUMN active INTEGER NOT NULL DEFAULT 1')
+        # Additive migration: existing inventory, users, orders and TQM records are retained.
+        c.executescript('''
+        CREATE TABLE IF NOT EXISTS staff_profiles (
+            id INTEGER PRIMARY KEY AUTOINCREMENT,
+            staff_code TEXT NOT NULL UNIQUE COLLATE NOCASE,
+            full_name TEXT NOT NULL,
+            role TEXT NOT NULL,
+            branch TEXT NOT NULL,
+            responsibility TEXT NOT NULL DEFAULT '',
+            active INTEGER NOT NULL DEFAULT 1 CHECK(active IN (0,1)),
+            created_at TEXT NOT NULL
+        );
+        CREATE TABLE IF NOT EXISTS staff_order_assignments (
+            order_id INTEGER PRIMARY KEY REFERENCES orders(id),
+            staff_id INTEGER NOT NULL REFERENCES staff_profiles(id),
+            branch TEXT NOT NULL,
+            assigned_at TEXT NOT NULL
+        );
+        CREATE TABLE IF NOT EXISTS staff_activity (
+            id INTEGER PRIMARY KEY AUTOINCREMENT,
+            staff_id INTEGER NOT NULL REFERENCES staff_profiles(id),
+            actor TEXT NOT NULL, action TEXT NOT NULL, created_at TEXT NOT NULL
+        );
+        CREATE INDEX IF NOT EXISTS staff_assignments_staff_idx ON staff_order_assignments(staff_id);
+        CREATE INDEX IF NOT EXISTS staff_activity_staff_idx ON staff_activity(staff_id,id);
+        ''')
         # Never seed known admin credentials. Setup through command line only.
     def conn():
         if 'db' not in g:
@@ -102,7 +128,7 @@ def create_app(config=None):
     @app.route('/')
     def home():
         if not g.user or g.user['role']=='member': return redirect(url_for('catalogue'))
-        stats=[('Inventory records',scalar('SELECT COUNT(*) FROM medicines')),('Units in stock',scalar('SELECT COALESCE(SUM(quantity),0) FROM medicines')),('Low stock',scalar('SELECT COUNT(*) FROM medicines WHERE quantity<=?',(threshold(),))),('Expired',scalar('SELECT COUNT(*) FROM medicines WHERE expiry_date<?',(date.today().isoformat(),))),('Demo members',scalar("SELECT COUNT(*) FROM users WHERE role='member'")),('Simulated orders',scalar('SELECT COUNT(*) FROM orders'))]
+        stats=[('Inventory records',scalar('SELECT COUNT(*) FROM medicines')),('Units in stock',scalar('SELECT COALESCE(SUM(quantity),0) FROM medicines')),('Low stock',scalar('SELECT COUNT(*) FROM medicines WHERE quantity<=?',(threshold(),))),('Expired',scalar('SELECT COUNT(*) FROM medicines WHERE expiry_date<?',(date.today().isoformat(),))),('Demo members',scalar("SELECT COUNT(*) FROM users WHERE role='member'")),('Simulated orders',scalar('SELECT COUNT(*) FROM orders')),('Active staff',scalar('SELECT COUNT(*) FROM staff_profiles WHERE active=1'))]
         return render_template('dashboard.html',stats=stats,activity=rows('SELECT * FROM audit ORDER BY id DESC LIMIT 8'),low=rows('SELECT * FROM medicines WHERE quantity<=? ORDER BY quantity LIMIT 8',(threshold(),)))
     @app.route('/medicines')
     @admin
@@ -199,6 +225,86 @@ def create_app(config=None):
             if not cur.rowcount: abort(404)
             log('Changed demo account status #'+str(uid))
         return go('customers','Account status updated.')
+    STAFF_ROLES = ('Pharmacist','Pharmacy technician','Inventory specialist','Sales associate','Pharma representative','Branch manager')
+    def staff_log(staff_id, action):
+        conn().execute('INSERT INTO staff_activity(staff_id,actor,action,created_at) VALUES(?,?,?,?)', (staff_id,g.user['username'],action,now()))
+        log('Staff #'+str(staff_id)+': '+action)
+    @app.get('/about')
+    def about():
+        return render_template('about.html')
+    @app.get('/staff')
+    @admin
+    def staff():
+        q=request.args.get('q','').strip()[:100]; branch=request.args.get('branch',''); role=request.args.get('role',''); status=request.args.get('status','')
+        sql='''SELECT s.*, COUNT(o.id) AS sales_count, COALESCE(SUM(o.quantity),0) AS units,
+               COALESCE(SUM(o.total_cents),0) AS sales_cents
+               FROM staff_profiles s LEFT JOIN staff_order_assignments a ON a.staff_id=s.id
+               LEFT JOIN orders o ON o.id=a.order_id AND o.status='Simulated' WHERE 1=1'''
+        args=[]
+        if q:
+            sql+=' AND (s.full_name LIKE ? OR s.staff_code LIKE ?)'; args.extend(['%'+q+'%']*2)
+        if branch: sql+=' AND s.branch=?'; args.append(branch)
+        if role in STAFF_ROLES: sql+=' AND s.role=?'; args.append(role)
+        if status in ('active','inactive'): sql+=' AND s.active=?'; args.append(int(status=='active'))
+        items=rows(sql+' GROUP BY s.id ORDER BY s.full_name COLLATE NOCASE,s.id',args)
+        branches=rows('SELECT DISTINCT branch FROM staff_profiles ORDER BY branch COLLATE NOCASE')
+        branch_results=rows('''SELECT a.branch,COUNT(o.id) AS sales_count,SUM(o.quantity) AS units,SUM(o.total_cents) AS sales_cents
+            FROM staff_order_assignments a JOIN orders o ON o.id=a.order_id WHERE o.status='Simulated'
+            GROUP BY a.branch ORDER BY sales_cents DESC,a.branch''')
+        metrics=[('Staff profiles',scalar('SELECT COUNT(*) FROM staff_profiles')),('Active staff',scalar('SELECT COUNT(*) FROM staff_profiles WHERE active=1')),('Current branches',len(branches)),('Attributed simulations',scalar("SELECT COUNT(*) FROM staff_order_assignments a JOIN orders o ON o.id=a.order_id WHERE o.status='Simulated'"))]
+        return render_template('staff.html',items=items,branches=branches,roles=STAFF_ROLES,q=q,branch=branch,role=role,status=status,metrics=metrics,branch_results=branch_results,max_sales=max([1]+[i['sales_count'] for i in items]),unassigned=scalar("SELECT COUNT(*) FROM orders o WHERE status='Simulated' AND NOT EXISTS (SELECT 1 FROM staff_order_assignments a WHERE a.order_id=o.id)"),active_staff=rows('SELECT id,staff_code,full_name,branch FROM staff_profiles WHERE active=1 ORDER BY full_name'),unassigned_orders=rows("SELECT id,item_name,quantity,total_cents,created_at FROM orders o WHERE status='Simulated' AND NOT EXISTS (SELECT 1 FROM staff_order_assignments a WHERE a.order_id=o.id) ORDER BY id DESC LIMIT 200"),activity=rows('SELECT a.*,s.full_name,s.staff_code FROM staff_activity a JOIN staff_profiles s ON s.id=a.staff_id ORDER BY a.id DESC LIMIT 50'))
+    @app.route('/staff/add',methods=['GET','POST'])
+    @app.route('/staff/<int:sid>/edit',methods=['GET','POST'])
+    @admin
+    def staff_form(sid=None):
+        fields=('staff_code','full_name','role','branch','responsibility')
+        form=dict.fromkeys(fields,'')
+        if sid is not None:
+            found=rows('SELECT * FROM staff_profiles WHERE id=?',(sid,))
+            if not found: abort(404)
+            form=dict(found[0])
+        if request.method=='POST':
+            form={k:request.form.get(k,'').strip() for k in fields}; form['staff_code']=form['staff_code'].upper()
+            if not (re.fullmatch(r'[A-Z0-9_-]{2,24}',form['staff_code']) and 1<=len(form['full_name'])<=80 and form['role'] in STAFF_ROLES and 1<=len(form['branch'])<=80 and len(form['responsibility'])<=160):
+                flash('Enter a valid staff ID, fictional name, role and branch. Responsibility may contain up to 160 characters.')
+            else:
+                try:
+                    with conn():
+                        vals=tuple(form[k] for k in fields)
+                        if sid is None:
+                            cur=conn().execute('INSERT INTO staff_profiles(staff_code,full_name,role,branch,responsibility,created_at) VALUES(?,?,?,?,?,?)',vals+(now(),)); staff_log(cur.lastrowid,'Created profile')
+                        else:
+                            conn().execute('UPDATE staff_profiles SET staff_code=?,full_name=?,role=?,branch=?,responsibility=? WHERE id=?',vals+(sid,));staff_log(sid,'Updated profile')
+                    return go('staff','Staff profile saved.')
+                except sqlite3.IntegrityError: flash('This staff ID is already in use.')
+        return render_template('staff_form.html',form=form,sid=sid,roles=STAFF_ROLES,branches=rows('SELECT DISTINCT branch FROM staff_profiles ORDER BY branch'))
+    @app.post('/staff/<int:sid>/toggle')
+    @admin
+    def staff_toggle(sid):
+        with conn():
+            conn().execute('BEGIN IMMEDIATE'); found=rows('SELECT active FROM staff_profiles WHERE id=?',(sid,))
+            if not found: abort(404)
+            active=1-found[0]['active'];conn().execute('UPDATE staff_profiles SET active=? WHERE id=?',(active,sid)); staff_log(sid,'Activated profile' if active else 'Deactivated profile')
+        return go('staff','Staff status updated. Historical activity retained.')
+    @app.post('/staff/assign')
+    @admin
+    def staff_assign():
+        try: sid=int(request.form.get('staff_id','')); oid=int(request.form.get('order_id',''))
+        except (ValueError,TypeError): return go('staff','Choose a staff profile and an unassigned simulation.')
+        if not (0<sid<2**63 and 0<oid<2**63): return go('staff','Invalid assignment.')
+        with conn():
+            conn().execute('BEGIN IMMEDIATE')
+            profile=rows('SELECT branch FROM staff_profiles WHERE id=? AND active=1',(sid,))
+            order=rows("SELECT id FROM orders WHERE id=? AND status='Simulated' AND NOT EXISTS (SELECT 1 FROM staff_order_assignments WHERE order_id=?)",(oid,oid))
+            if not profile or not order: return go('staff','Assignment unavailable: use active staff and an unassigned simulation.')
+            conn().execute('INSERT INTO staff_order_assignments(order_id,staff_id,branch,assigned_at) VALUES(?,?,?,?)',(oid,sid,profile[0]['branch'],now()));staff_log(sid,'Attributed simulation #'+str(oid))
+        return go('staff','Simulation attributed. Performance figures updated.')
+    @app.get('/staff/<int:sid>/activity')
+    @admin
+    def staff_activity_page(sid):
+        found=rows('SELECT * FROM staff_profiles WHERE id=?',(sid,))
+        if not found: abort(404)
+        return render_template('staff_activity.html',profile=found[0],activity=rows('SELECT * FROM staff_activity WHERE staff_id=? ORDER BY id DESC LIMIT 500',(sid,)),assignments=rows('''SELECT o.id,o.item_name,o.quantity,o.total_cents,a.branch,a.assigned_at FROM staff_order_assignments a JOIN orders o ON o.id=a.order_id WHERE a.staff_id=? AND o.status='Simulated' ORDER BY a.assigned_at DESC''',(sid,)))
     @app.route('/analytics')
     @admin
     def analytics():

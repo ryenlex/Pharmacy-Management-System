@@ -2,32 +2,32 @@
 {% block title %}{{ 'Register' if register else 'Sign in' }} | Pharmacy Handler{% endblock %}
 {% block content %}
 <section class="auth panel registration-panel">
-  <p class="eyebrow">ACCESS PORTAL</p>
+  <p class="eyebrow">ACCESS</p>
   <h1>{{ 'Create an account' if register else 'Welcome back' }}</h1>
-  <p>{{ 'Choose your account type and enter fictional information.' if register else 'Sign in using your username and password.' }} This is an academic demonstration.</p>
+  <p>{{ 'Choose your account type and enter your details.' if register else 'Sign in using your username and password.' }}</p>
   <form method="post" class="stack" id="account-form">
     <input type="hidden" name="_csrf" value="{{ csrf() }}">
     {% if register %}
     <fieldset class="account-types"><legend>Account type</legend>
-      {% for kind,title,desc in [('customer','Customer','Browse demo items and view your simulations.'),('staff','Staff member','View your employee profile and assigned simulations.'),('pharmacist','Pharmacist','View your simulated professional profile and performance.')] %}
+      {% for kind,title,desc in [('customer','Customer','Browse items and view your simulations.'),('staff','Staff member','View your employee profile and assigned simulations.'),('pharmacist','Pharmacist','View your professional profile and performance.')] %}
       <label class="account-choice"><input type="radio" name="account_type" value="{{ kind }}" {% if form.account_type==kind %}checked{% endif %} required><span><strong>{{ title }}</strong><small>{{ desc }}</small></span></label>
       {% endfor %}
     </fieldset>
-    <label>Full name (fictional)<input name="full_name" value="{{ form.full_name }}" required maxlength="80" autocomplete="off"></label>
+    <label>Full name<input name="full_name" value="{{ form.full_name }}" required maxlength="80" autocomplete="off"></label>
     {% endif %}
     <label>Username<input name="username" value="{{ form.username|default('') }}" required maxlength="32" {% if register %}minlength="3"{% endif %} autocomplete="username"></label>
     <label>Password<input name="password" type="password" required maxlength="128" {% if register %}minlength="10"{% endif %} autocomplete="{{ 'new-password' if register else 'current-password' }}"></label>
     {% if register %}
     <label>Confirm password<input name="confirm" type="password" required maxlength="128" autocomplete="new-password"></label>
     <div id="employee-fields" class="stack">
-      <label>Employee ID (staff/pharmacist only)<input name="staff_code" value="{{ form.staff_code }}" placeholder="PH-001" maxlength="24" autocomplete="off"></label>
-      <label>Branch (staff/pharmacist only)<input name="branch" value="{{ form.branch }}" placeholder="Demo Main Branch" maxlength="80" autocomplete="off"></label>
-      <div class="demo employee-notice">Employee registrations require administrator approval. If a profile already exists, use its matching fictional name, ID and branch. Pharmacist is a simulated role, not a verified professional credential.</div>
+      <label>Employee ID<input name="staff_code" value="{{ form.staff_code }}" placeholder="PH-001" maxlength="24" autocomplete="off"></label>
+      <label>Branch<input name="branch" value="{{ form.branch }}" placeholder="Main Branch" maxlength="80" autocomplete="off"></label>
+      <div class="demo employee-notice">Staff and pharmacist registrations need administrator approval before login is enabled.</div>
     </div>
     <small id="password-rule">Customers: at least 10 characters. Employees: at least 12 characters.</small>
     {% endif %}
     <button class="primary" id="account-submit">{{ 'Create account / submit request' if register else 'Sign in' }}</button>
   </form>
-  <p><a href="{{ url_for('login' if register else 'register') }}">{{ 'Already registered? Sign in' if register else 'Create a customer, staff or pharmacist account' }}</a></p>
+  <p><a href="{{ url_for('login' if register else 'register') }}">{{ 'Already registered? Sign in' if register else "Don't have an account? Create yours!" }}</a></p>
 </section>
 {% endblock %}

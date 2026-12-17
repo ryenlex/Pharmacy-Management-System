@@ -1,1 +1,90 @@
-<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>{% block title %}Pharmacy Handler{% endblock %}</title><link rel="stylesheet" href="{{ url_for('static',filename='css/style.css') }}"><script defer src="{{ url_for('static',filename='js/app.js') }}"></script></head><body><a class="skip" href="#main">Skip to content</a><div class="shell"><aside id="sidebar"><a class="brand" href="{{ url_for('home') }}"><span class="mark">+</span><span>Pharmacy<span class="subbrand">HANDLER</span></span></a><small class="navlabel">WORKSPACE</small><nav>{% if user and user.role=='admin' %}{% set links=[('home','Overview'),('medicines','Inventory'),('categories','Categories'),('calendar','Expiry calendar'),('stock_history','Stock history'),('customers','User moderation'),('staff','Staff & pharmacists'),('staff_registrations','Registration requests'),('orders','Simulated orders'),('analytics','Analytics'),('tqm','TQM quality lab'),('reports','Reports & audit'),('settings','Settings'),('about','About')] %}{% elif user and user.role in ('staff','pharmacist') %}{% set links=[('employee_dashboard','My employee dashboard'),('about','About')] %}{% else %}{% set links=[('catalogue','Demo catalogue')] + ([('orders','My simulations'),('feedback','Feedback')] if user else [('login','Sign in'),('register','Create account')]) + [('about','About')] %}{% endif %}{% for endpoint,label in links %}<a class="{{ 'active' if (request.endpoint==endpoint or (endpoint=='staff' and request.endpoint in ('staff_form','staff_activity_page'))) else '' }}" href="{{ url_for(endpoint) }}">{{ label }}</a>{% endfor %}{% if review_role %}<a class="{{ 'active' if request.endpoint=='review_page' else '' }}" href="{{ url_for('review_page',section='overview') }}">Review 1 &amp; 2 workspace</a>{% endif %}</nav><div class="sidefoot">Academic demonstration<br>BBAT104 · TQM</div></aside><div class="workspace"><header><button type="button" id="menu" aria-controls="sidebar" aria-expanded="false">☰ Menu</button><span class="headerlabel">PHARMACY MANAGEMENT / DEMO</span><div class="topactions"><button type="button" id="theme">Theme</button>{% if user %}<span class="identity">{{ user.username }}</span><form method="post" action="{{ url_for('logout') }}"><input type="hidden" name="_csrf" value="{{ csrf() }}"><button>Sign out</button></form>{% endif %}</div></header><main id="main"><div class="demo">Academic simulation only. No real medicine sales, payments, deliveries or patient records.</div>{% for message in get_flashed_messages() %}<div class="notice" role="status">{{ message }}</div>{% endfor %}{% block content %}{% endblock %}<footer>Pharmacy Handler · Continuous improvement through evidence</footer></main></div></div></body></html>
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>{% block title %}Pharmacy Handler{% endblock %}</title>
+  <link rel="stylesheet" href="{{ url_for('static',filename='css/style.css') }}">
+  <script defer src="{{ url_for('static',filename='js/app.js') }}"></script>
+</head>
+<body>
+  <a class="skip" href="#main">Skip to content</a>
+  <div class="shell">
+    <aside id="sidebar">
+      <a class="brand" href="{{ url_for('home') }}">
+        <span class="mark">+</span>
+        <span>Pharmacy<span class="subbrand">HANDLER</span></span>
+      </a>
+      <small class="navlabel">MENU</small>
+      <nav>
+        {% if user and user.role=='admin' %}
+          {% set links=[('home','Overview'),('medicines','Inventory'),('categories','Categories'),('calendar','Calendar'),('stock_history','Stock history'),('customers','User moderation'),('staff','Staff & pharmacists'),('staff_registrations','Registration requests'),('orders','Simulated orders'),('analytics','Analytics'),('tqm','TQM quality lab'),('reports','Reports & audit'),('settings','Settings'),('about','About')] %}
+        {% elif user and user.role in ('staff','pharmacist') %}
+          {% set links=[('employee_dashboard','My dashboard'),('about','About')] %}
+        {% else %}
+          {% set links=[('catalogue','Catalogue')] + ([('orders','My simulations'),('feedback','Feedback')] if user else [('login','Sign in'),('register','Create account')]) + [('about','About')] %}
+        {% endif %}
+        {% for endpoint,label in links %}
+          <a class="{{ 'active' if (request.endpoint==endpoint or (endpoint=='staff' and request.endpoint in ('staff_form','staff_activity_page'))) else '' }}" href="{{ url_for(endpoint) }}">{{ label }}</a>
+        {% endfor %}
+        {% if review_role %}
+          <a class="{{ 'active' if request.endpoint=='review_page' else '' }}" href="{{ url_for('review_page',section='overview') }}">Review workspace</a>
+        {% endif %}
+      </nav>
+    </aside>
+
+    <div class="workspace">
+      <header>
+        <button type="button" id="menu" aria-controls="sidebar" aria-expanded="false">☰ Menu</button>
+        <span class="headerlabel">Dashboard</span>
+
+        <div class="topactions">
+          <button type="button" id="theme" class="theme-toggle" aria-label="Toggle theme" title="Toggle theme">
+            <span class="icon sun" aria-hidden="true">☀</span>
+            <span class="icon moon" aria-hidden="true">☾</span>
+            <span class="thumb" aria-hidden="true"></span>
+          </button>
+
+          {% if user %}
+          <details class="account-widget">
+            <summary>My account</summary>
+            <div class="account-card panel">
+              <h3>My account</h3>
+              <table>
+                <tbody>
+                  <tr><th>Name</th><td>{{ user.full_name }}</td></tr>
+                  <tr><th>Username</th><td>{{ user.username }}</td></tr>
+                  <tr><th>Role</th><td>{{ user.role|replace('_',' ')|title }}</td></tr>
+                </tbody>
+              </table>
+            </div>
+          </details>
+          <form method="post" action="{{ url_for('logout') }}" data-confirm="Do you want to sign out from this account?" data-confirm-title="Sign out" data-confirm-yes="Sign out" data-confirm-class="danger">
+            <input type="hidden" name="_csrf" value="{{ csrf() }}">
+            <button class="danger">Sign out</button>
+          </form>
+          {% endif %}
+        </div>
+      </header>
+
+      <main id="main">
+        {% for message in get_flashed_messages() %}
+          <div class="notice" role="status">{{ message }}</div>
+        {% endfor %}
+        {% block content %}{% endblock %}
+      </main>
+    </div>
+  </div>
+
+  <dialog id="confirm-dialog" class="confirm-dialog">
+    <form method="dialog" class="confirm-box">
+      <h3 id="confirm-title">Confirm action</h3>
+      <p id="confirm-message">Are you sure?</p>
+      <div class="confirm-actions">
+        <button value="cancel">Cancel</button>
+        <button value="ok" class="danger" id="confirm-ok">Continue</button>
+      </div>
+    </form>
+  </dialog>
+</body>
+</html>

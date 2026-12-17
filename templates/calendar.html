@@ -1,1 +1,104 @@
-{% extends 'base.html' %}{% block content %}<h1>Expiry calendar</h1><p>Inspect monthly expiry dates or review the complete chronological list.</p><section class="panel"><div class="heading"><button id="prev-month" type="button">←</button><h2 id="month-title"></h2><button id="next-month" type="button">→</button></div><div id="calendar" class="calendar" data-items='{{ items|map(attribute="expiry_date")|list|tojson }}'></div></section><section class="panel"><h2>Expiry schedule</h2>{% for m in items %}<div class="line"><span>{{ m.name }} · {{ m.category }}</span><b class="{{ 'warn' if m.expiry_date<=soon else '' }}">{{ m.expiry_date }}</b></div>{% else %}<p>No inventory yet.</p>{% endfor %}</section>{% endblock %}
+{% extends 'base.html' %}
+{% block title %}Calendar | Pharmacy Handler{% endblock %}
+{% block content %}
+<div class="heading">
+  <div>
+    <p class="eyebrow">SCHEDULE</p>
+    <h1>Expiry calendar</h1>
+    <p>Click a date to view expiry items and planned events. Add reminders, meetings or delivery tasks to any day.</p>
+  </div>
+</div>
+
+<section class="panel calendar-shell">
+  <div class="calendar-topbar">
+    <button id="prev-month" type="button" class="calendar-nav">←</button>
+    <h2 id="month-title"></h2>
+    <button id="next-month" type="button" class="calendar-nav">→</button>
+  </div>
+  <div id="calendar" class="calendar calendar-grid"
+       data-expiries='{{ expiry_json|tojson }}'
+       data-events='{{ events_json|tojson }}'
+       data-today='{{ today }}'></div>
+</section>
+
+<div class="two calendar-layout">
+  <section class="panel day-panel">
+    <div class="day-panel-head">
+      <div>
+        <small id="selected-date-label">Select a date</small>
+        <h2 id="selected-date-title">Today</h2>
+      </div>
+      <span class="tag" id="selected-day-count">0 items</span>
+    </div>
+    <div id="day-items" class="stack day-items"></div>
+  </section>
+
+  <section class="panel">
+    <h2>Add event</h2>
+    <form method="post" class="stack">
+      <input type="hidden" name="_csrf" value="{{ csrf() }}">
+      <div class="two">
+        <label>Date<input type="date" name="event_date" id="event-date-input" value="{{ today }}" required></label>
+        <label>Type
+          <select name="event_type">
+            {% for item in ['Task','Meeting','Delivery','Reminder','Expiry'] %}
+            <option>{{ item }}</option>
+            {% endfor %}
+          </select>
+        </label>
+      </div>
+      <label>Title<input type="text" name="title" maxlength="80" placeholder="Example: Branch stock review" required></label>
+      <label>Details<textarea name="details" maxlength="240" placeholder="Optional notes"></textarea></label>
+      <button class="primary">Add to calendar</button>
+    </form>
+  </section>
+</div>
+
+<section class="panel">
+  <h2>Upcoming expiry schedule</h2>
+  <div class="tablewrap">
+    <table>
+      <thead><tr><th>Item</th><th>Category</th><th>Expiry</th><th>Stock</th></tr></thead>
+      <tbody>
+      {% for m in items %}
+        <tr>
+          <td>{{ m.name }}</td>
+          <td>{{ m.category }}</td>
+          <td class="{{ 'warn' if m.expiry_date<=soon else '' }}">{{ m.expiry_date }}</td>
+          <td>{{ m.quantity }}</td>
+        </tr>
+      {% else %}
+        <tr><td colspan="4">No inventory yet.</td></tr>
+      {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</section>
+
+<section class="panel">
+  <h2>Saved events</h2>
+  <div class="tablewrap">
+    <table>
+      <thead><tr><th>Date</th><th>Type</th><th>Title</th><th>Details</th><th>Action</th></tr></thead>
+      <tbody>
+      {% for e in events %}
+        <tr>
+          <td>{{ e.event_date }}</td>
+          <td>{{ e.event_type }}</td>
+          <td>{{ e.title }}</td>
+          <td>{{ e.details or '—' }}</td>
+          <td>
+            <form method="post" action="{{ url_for('calendar_event_delete',eid=e.id) }}" data-confirm="Delete this calendar event?" data-confirm-title="Delete event" data-confirm-yes="Delete" data-confirm-class="danger">
+              <input type="hidden" name="_csrf" value="{{ csrf() }}">
+              <button class="danger">Delete</button>
+            </form>
+          </td>
+        </tr>
+      {% else %}
+        <tr><td colspan="5">No custom events saved yet.</td></tr>
+      {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</section>
+{% endblock %}

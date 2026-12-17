@@ -63,9 +63,19 @@ def create_app(config=None):
             reviewed_at TEXT,
             reviewed_by TEXT
         );
+        CREATE TABLE IF NOT EXISTS calendar_events (
+            id INTEGER PRIMARY KEY AUTOINCREMENT,
+            title TEXT NOT NULL,
+            event_date TEXT NOT NULL,
+            details TEXT NOT NULL DEFAULT '',
+            event_type TEXT NOT NULL DEFAULT 'Task',
+            created_by TEXT NOT NULL,
+            created_at TEXT NOT NULL
+        );
         CREATE INDEX IF NOT EXISTS employee_status_idx ON employee_accounts(status);
         CREATE INDEX IF NOT EXISTS staff_assignments_staff_idx ON staff_order_assignments(staff_id);
         CREATE INDEX IF NOT EXISTS staff_activity_staff_idx ON staff_activity(staff_id,id);
+        CREATE INDEX IF NOT EXISTS calendar_event_date_idx ON calendar_events(event_date);
         ''')
         # Never seed known admin credentials. Setup through command line only.
     def conn():
@@ -219,9 +229,43 @@ def create_app(config=None):
                 return go('categories','Category saved.')
             flash('Enter a category name.')
         return render_template('categories.html',items=rows('SELECT c.name,COUNT(m.id) AS count FROM categories c LEFT JOIN medicines m ON c.name=m.category GROUP BY c.id ORDER BY c.name'))
-    @app.route('/calendar')
+    @app.route('/calendar',methods=['GET','POST'])
     @admin
-    def calendar(): return render_template('calendar.html',items=rows('SELECT * FROM medicines ORDER BY expiry_date'))
+    def calendar():
+        if request.method=='POST':
+            title=request.form.get('title','').strip()
+            event_date=request.form.get('event_date','').strip()
+            details=request.form.get('details','').strip()
+            event_type=request.form.get('event_type','Task').strip()
+            if not (1<=len(title)<=80):
+                return go('calendar','Enter an event title up to 80 characters.')
+            try:
+                event_date=date.fromisoformat(event_date).isoformat()
+            except ValueError:
+                return go('calendar','Choose a valid event date.')
+            if len(details)>240:
+                return go('calendar','Keep details within 240 characters.')
+            if event_type not in ('Task','Meeting','Delivery','Expiry','Reminder'):
+                event_type='Task'
+            with conn():
+                conn().execute('INSERT INTO calendar_events(title,event_date,details,event_type,created_by,created_at) VALUES(?,?,?,?,?,?)',(title,event_date,details,event_type,g.user['username'],now()))
+                log(f'Added calendar event: {title} on {event_date}')
+            return go('calendar','Calendar event added.')
+        expiry_rows=rows('SELECT id,name,category,expiry_date,quantity FROM medicines ORDER BY expiry_date')
+        event_rows=rows('SELECT * FROM calendar_events ORDER BY event_date,id DESC')
+        return render_template('calendar.html',
+            items=expiry_rows,
+            events=event_rows,
+            expiry_json=[dict(r) for r in expiry_rows],
+            events_json=[dict(r) for r in event_rows])
+
+    @app.post('/calendar/events/<int:eid>/delete')
+    @admin
+    def calendar_event_delete(eid):
+        with conn():
+            conn().execute('DELETE FROM calendar_events WHERE id=?',(eid,))
+            log(f'Deleted calendar event #{eid}')
+        return go('calendar','Calendar event removed.')
     @app.route('/history')
     @admin
     def stock_history(): return render_template('records.html',heading='Stock history',headers=['Medicine ID','Old','New','Change','Action','Time'],items=rows('SELECT medicine_id,old_quantity,new_quantity,change_amount,action,changed_at FROM stock_history ORDER BY id DESC LIMIT 500'))

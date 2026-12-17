@@ -1,1 +1,33 @@
-{% extends 'base.html' %}{% block content %}<section class="auth panel"><p class="eyebrow">ACCESS PORTAL</p><h1>{{ 'Create demo account' if register else 'Welcome back' }}</h1><p>Use fictional information and a unique demo password. Admin accounts are created using the setup command.</p><form method="post" class="stack"><input type="hidden" name="_csrf" value="{{ csrf() }}">{% if register %}<label>Fictional display name<input name="full_name" required maxlength="80" autocomplete="off"></label>{% endif %}<label>Username<input name="username" required maxlength="32" autocomplete="username"></label><label>Password<input name="password" type="password" required maxlength="128" {% if register %}minlength="10"{% endif %} autocomplete="{{ 'new-password' if register else 'current-password' }}"></label>{% if register %}<label>Confirm password<input name="confirm" type="password" required autocomplete="new-password"></label>{% endif %}<button class="primary">{{ 'Create account' if register else 'Sign in' }}</button></form><p><a href="{{ url_for('login' if register else 'register') }}">{{ 'Already registered? Sign in' if register else 'Create a demo member account' }}</a></p></section>{% endblock %}
+{% extends 'base.html' %}
+{% block title %}{{ 'Register' if register else 'Sign in' }} | Pharmacy Handler{% endblock %}
+{% block content %}
+<section class="auth panel registration-panel">
+  <p class="eyebrow">ACCESS PORTAL</p>
+  <h1>{{ 'Create an account' if register else 'Welcome back' }}</h1>
+  <p>{{ 'Choose your account type and enter fictional information.' if register else 'Sign in using your username and password.' }} This is an academic demonstration.</p>
+  <form method="post" class="stack" id="account-form">
+    <input type="hidden" name="_csrf" value="{{ csrf() }}">
+    {% if register %}
+    <fieldset class="account-types"><legend>Account type</legend>
+      {% for kind,title,desc in [('customer','Customer','Browse demo items and view your simulations.'),('staff','Staff member','View your employee profile and assigned simulations.'),('pharmacist','Pharmacist','View your simulated professional profile and performance.')] %}
+      <label class="account-choice"><input type="radio" name="account_type" value="{{ kind }}" {% if form.account_type==kind %}checked{% endif %} required><span><strong>{{ title }}</strong><small>{{ desc }}</small></span></label>
+      {% endfor %}
+    </fieldset>
+    <label>Full name (fictional)<input name="full_name" value="{{ form.full_name }}" required maxlength="80" autocomplete="off"></label>
+    {% endif %}
+    <label>Username<input name="username" value="{{ form.username|default('') }}" required maxlength="32" {% if register %}minlength="3"{% endif %} autocomplete="username"></label>
+    <label>Password<input name="password" type="password" required maxlength="128" {% if register %}minlength="10"{% endif %} autocomplete="{{ 'new-password' if register else 'current-password' }}"></label>
+    {% if register %}
+    <label>Confirm password<input name="confirm" type="password" required maxlength="128" autocomplete="new-password"></label>
+    <div id="employee-fields" class="stack">
+      <label>Employee ID (staff/pharmacist only)<input name="staff_code" value="{{ form.staff_code }}" placeholder="PH-001" maxlength="24" autocomplete="off"></label>
+      <label>Branch (staff/pharmacist only)<input name="branch" value="{{ form.branch }}" placeholder="Demo Main Branch" maxlength="80" autocomplete="off"></label>
+      <div class="demo employee-notice">Employee registrations require administrator approval. If a profile already exists, use its matching fictional name, ID and branch. Pharmacist is a simulated role, not a verified professional credential.</div>
+    </div>
+    <small id="password-rule">Customers: at least 10 characters. Employees: at least 12 characters.</small>
+    {% endif %}
+    <button class="primary" id="account-submit">{{ 'Create account / submit request' if register else 'Sign in' }}</button>
+  </form>
+  <p><a href="{{ url_for('login' if register else 'register') }}">{{ 'Already registered? Sign in' if register else 'Create a customer, staff or pharmacist account' }}</a></p>
+</section>
+{% endblock %}

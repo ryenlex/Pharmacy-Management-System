@@ -1,0 +1,9 @@
+{% extends 'base.html' %}
+{% block title %}Employee dashboard | Pharmacy Handler{% endblock %}
+{% block content %}
+<p class="eyebrow">{{ user.role|upper }} WORKSPACE</p><h1>Welcome, {{ profile.full_name }}</h1><p>This workspace shows your approved fictional employee profile and assigned simulation records. Inventory administration and account approvals remain administrator-only.</p>
+<section class="panel"><div class="heading"><h2>My profile</h2><span class="staff-status on">Active</span></div><div class="two"><div><small>Employee ID</small><p>{{ profile.staff_code }}</p><small>Branch</small><p>{{ profile.branch }}</p></div><div><small>Role</small><p>{{ profile.role }}</p><small>Responsibility</small><p>{{ profile.responsibility or 'Not assigned' }}</p></div></div></section>
+<div class="metrics"><article class="panel metric"><small>Assigned simulations</small><strong>{{ assignments|length }}</strong></article><article class="panel metric"><small>Demo units</small><strong>{{ units }}</strong></article><article class="panel metric"><small>Simulated value</small><strong>₹{{ '%.2f'|format(value) }}</strong></article></div>
+<section class="panel"><h2>My assigned simulations</h2><div class="tablewrap"><table><thead><tr><th>Order</th><th>Demo item</th><th>Units</th><th>Demo value</th><th>Branch</th><th>Assigned</th></tr></thead><tbody>{% for a in assignments %}<tr><td>#{{ a.id }}</td><td>{{ a.item_name }}</td><td>{{ a.quantity }}</td><td>₹{{ '%.2f'|format(a.total_cents/100) }}</td><td>{{ a.branch }}</td><td>{{ a.assigned_at }}</td></tr>{% else %}<tr><td colspan="6">No simulations attributed to you yet.</td></tr>{% endfor %}</tbody></table></div></section>
+<section class="panel"><h2>My activity</h2>{% for a in activity %}<div class="line"><span>{{ a.action }}</span><small>{{ a.created_at }}</small></div>{% else %}<p>No activity recorded.</p>{% endfor %}</section>
+{% endblock %}

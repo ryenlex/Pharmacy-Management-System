@@ -52,6 +52,18 @@ def create_app(config=None):
             staff_id INTEGER NOT NULL REFERENCES staff_profiles(id),
             actor TEXT NOT NULL, action TEXT NOT NULL, created_at TEXT NOT NULL
         );
+        CREATE TABLE IF NOT EXISTS employee_accounts (
+            user_id INTEGER PRIMARY KEY REFERENCES users(id),
+            account_type TEXT NOT NULL CHECK(account_type IN ('staff','pharmacist')),
+            staff_code TEXT NOT NULL COLLATE NOCASE,
+            branch TEXT NOT NULL,
+            status TEXT NOT NULL DEFAULT 'pending' CHECK(status IN ('pending','approved','rejected')),
+            staff_id INTEGER UNIQUE REFERENCES staff_profiles(id),
+            requested_at TEXT NOT NULL,
+            reviewed_at TEXT,
+            reviewed_by TEXT
+        );
+        CREATE INDEX IF NOT EXISTS employee_status_idx ON employee_accounts(status);
         CREATE INDEX IF NOT EXISTS staff_assignments_staff_idx ON staff_order_assignments(staff_id);
         CREATE INDEX IF NOT EXISTS staff_activity_staff_idx ON staff_activity(staff_id,id);
         ''')
@@ -78,7 +90,11 @@ def create_app(config=None):
         if request.endpoint=='static': return
         g.user=None
         if session.get('user_id'):
-            r=rows('SELECT id,username,full_name,role,active FROM users WHERE id=? AND active=1',(session['user_id'],))
+            r=rows("""SELECT u.id,u.username,u.full_name,u.active,
+                CASE WHEN e.user_id IS NOT NULL THEN e.account_type ELSE u.role END AS role,
+                e.staff_id FROM users u LEFT JOIN employee_accounts e ON e.user_id=u.id
+                LEFT JOIN staff_profiles s ON s.id=e.staff_id
+                WHERE u.id=? AND u.active=1 AND (e.user_id IS NULL OR (e.status='approved' AND s.active=1))""",(session['user_id'],))
             if r: g.user=r[0]
             else: session.clear()
         if request.method=='POST' and not secrets.compare_digest(session.get('_csrf','missing'),request.form.get('_csrf','')): abort(400,'Invalid or missing form token. Reload the page.')
@@ -105,30 +121,49 @@ def create_app(config=None):
     def go(endpoint,msg): flash(msg); return redirect(url_for(endpoint))
     @app.route('/login',methods=['GET','POST'])
     def login():
+        if g.user and request.method=='POST': return redirect(url_for('home'))
         if request.method=='POST':
             username=request.form.get('username','').strip(); pw=request.form.get('password','')
-            r=rows('SELECT * FROM users WHERE username=? AND active=1',(username,))
-            if r and check_password_hash(r[0]['password_hash'],pw):
-                visitor=session.get('visitor',secrets.token_hex(16)); session.clear(); session.update(user_id=r[0]['id'],visitor=visitor); return redirect(url_for('home'))
-            flash('Invalid credentials or inactive account.')
-        return render_template('auth.html',register=False)
+            r=rows("""SELECT u.*,e.status AS approval_status,s.active AS profile_active
+                FROM users u LEFT JOIN employee_accounts e ON e.user_id=u.id
+                LEFT JOIN staff_profiles s ON s.id=e.staff_id WHERE u.username=?""",(username,))
+            if r and len(pw)<=128 and check_password_hash(r[0]['password_hash'],pw):
+                account=r[0]
+                if account['approval_status']=='pending': flash('Your employee registration is awaiting administrator approval.')
+                elif account['approval_status']=='rejected': flash('Your employee registration was declined. Contact the administrator.')
+                elif not account['active'] or (account['approval_status'] is not None and (account['approval_status']!='approved' or account['profile_active']!=1)): flash('This account is inactive. Contact the administrator.')
+                else:
+                    visitor=session.get('visitor',secrets.token_hex(16)); session.clear(); session.update(user_id=account['id'],visitor=visitor); return redirect(url_for('home'))
+            else: flash('Invalid credentials or inactive account.')
+        return render_template('auth.html',register=False,form={})
     @app.route('/register',methods=['GET','POST'])
     def register():
+        if g.user: return redirect(url_for('home'))
+        form={'account_type':'customer','full_name':'','username':'','staff_code':'','branch':''}
         if request.method=='POST':
-            name=request.form.get('full_name','').strip(); username=request.form.get('username','').strip(); pw=request.form.get('password','')
-            if not 1<=len(name)<=80 or not re.fullmatch(r'[A-Za-z0-9_.-]{3,32}',username) or not 10<=len(pw)<=128 or pw!=request.form.get('confirm'): flash('Use a fictional display name, 3–32 character username and matching password of 10–128 characters.')
+            form={k:request.form.get(k,'customer' if k=='account_type' else '').strip() for k in form}
+            name,username,kind=form['full_name'],form['username'],form['account_type']; pw=request.form.get('password','')
+            form['staff_code']=form['staff_code'].upper()
+            employee=kind in ('staff','pharmacist')
+            if kind not in ('customer','staff','pharmacist'): flash('Select a valid account type.')
+            elif not 1<=len(name)<=80 or not re.fullmatch(r'[A-Za-z0-9_.-]{3,32}',username) or not (12 if employee else 10)<=len(pw)<=128 or pw!=request.form.get('confirm'): flash('Use a fictional display name, 3–32 valid username characters and matching passwords (customer: at least 10 characters; employee: at least 12).')
+            elif employee and not (re.fullmatch(r'[A-Z0-9_-]{2,24}',form['staff_code']) and 1<=len(form['branch'])<=80): flash('Enter a valid fictional employee ID (2–24 letters, digits, hyphens or underscores) and branch.')
             else:
                 try:
-                    with conn(): conn().execute('INSERT INTO users(username,password_hash,full_name,role) VALUES(?,?,?,?)',(username,generate_password_hash(pw),name,'member'))
-                    return go('login','Demo account created. Sign in.')
+                    with conn():
+                        cur=conn().execute("INSERT INTO users(username,password_hash,full_name,role,active) VALUES(?,?,?,'member',?)",(username,generate_password_hash(pw),name,0 if employee else 1))
+                        if employee:
+                            conn().execute('INSERT INTO employee_accounts(user_id,account_type,staff_code,branch,requested_at) VALUES(?,?,?,?,?)',(cur.lastrowid,kind,form['staff_code'],form['branch'],now()))
+                    return go('login','Registration submitted. Wait for administrator approval before signing in.' if employee else 'Demo customer account created. Sign in.')
                 except sqlite3.IntegrityError: flash('Username already exists.')
-        return render_template('auth.html',register=True)
+        return render_template('auth.html',register=True,form=form)
     @app.post('/logout')
     def logout(): session.clear(); return redirect(url_for('login'))
     @app.route('/')
     def home():
         if not g.user or g.user['role']=='member': return redirect(url_for('catalogue'))
-        stats=[('Inventory records',scalar('SELECT COUNT(*) FROM medicines')),('Units in stock',scalar('SELECT COALESCE(SUM(quantity),0) FROM medicines')),('Low stock',scalar('SELECT COUNT(*) FROM medicines WHERE quantity<=?',(threshold(),))),('Expired',scalar('SELECT COUNT(*) FROM medicines WHERE expiry_date<?',(date.today().isoformat(),))),('Demo members',scalar("SELECT COUNT(*) FROM users WHERE role='member'")),('Simulated orders',scalar('SELECT COUNT(*) FROM orders')),('Active staff',scalar('SELECT COUNT(*) FROM staff_profiles WHERE active=1'))]
+        if g.user['role'] in ('staff','pharmacist'): return redirect(url_for('employee_dashboard'))
+        stats=[('Inventory records',scalar('SELECT COUNT(*) FROM medicines')),('Units in stock',scalar('SELECT COALESCE(SUM(quantity),0) FROM medicines')),('Low stock',scalar('SELECT COUNT(*) FROM medicines WHERE quantity<=?',(threshold(),))),('Expired',scalar('SELECT COUNT(*) FROM medicines WHERE expiry_date<?',(date.today().isoformat(),))),('Demo members',scalar("SELECT COUNT(*) FROM users WHERE role='member' AND NOT EXISTS (SELECT 1 FROM employee_accounts e WHERE e.user_id=users.id)")),('Simulated orders',scalar('SELECT COUNT(*) FROM orders')),('Active staff',scalar('SELECT COUNT(*) FROM staff_profiles WHERE active=1'))]
         return render_template('dashboard.html',stats=stats,activity=rows('SELECT * FROM audit ORDER BY id DESC LIMIT 8'),low=rows('SELECT * FROM medicines WHERE quantity<=? ORDER BY quantity LIMIT 8',(threshold(),)))
     @app.route('/medicines')
     @admin
@@ -211,17 +246,18 @@ def create_app(config=None):
     @app.route('/orders')
     @protected()
     def orders():
+        if g.user['role'] not in ('admin','member'): abort(403)
         sql='SELECT o.id,u.username,o.item_name,o.quantity,o.total_cents/100.0,o.status,o.created_at FROM orders o JOIN users u ON u.id=o.user_id'; args=()
         if g.user['role']!='admin': sql+=' WHERE o.user_id=?';args=(g.user['id'],)
         return render_template('records.html',heading='Simulated orders',headers=['ID','Demo username','Item','Units','Demo total (INR)','Status','Date'],items=rows(sql+' ORDER BY o.id DESC',args))
     @app.route('/customers')
     @admin
-    def customers(): return render_template('customers.html',items=rows("SELECT u.id,u.username,u.full_name,u.active,COUNT(o.id) AS orders FROM users u LEFT JOIN orders o ON o.user_id=u.id WHERE u.role='member' GROUP BY u.id ORDER BY u.id DESC"))
+    def customers(): return render_template('customers.html',items=rows("SELECT u.id,u.username,u.full_name,u.active,COUNT(o.id) AS orders FROM users u LEFT JOIN orders o ON o.user_id=u.id WHERE u.role='member' AND NOT EXISTS (SELECT 1 FROM employee_accounts e WHERE e.user_id=u.id) GROUP BY u.id ORDER BY u.id DESC"))
     @app.post('/customers/<int:uid>/toggle')
     @admin
     def toggle(uid):
         with conn():
-            cur=conn().execute("UPDATE users SET active=1-active WHERE id=? AND role='member'",(uid,));
+            cur=conn().execute("UPDATE users SET active=1-active WHERE id=? AND role='member' AND NOT EXISTS (SELECT 1 FROM employee_accounts e WHERE e.user_id=users.id)",(uid,));
             if not cur.rowcount: abort(404)
             log('Changed demo account status #'+str(uid))
         return go('customers','Account status updated.')
@@ -229,6 +265,58 @@ def create_app(config=None):
     def staff_log(staff_id, action):
         conn().execute('INSERT INTO staff_activity(staff_id,actor,action,created_at) VALUES(?,?,?,?)', (staff_id,g.user['username'],action,now()))
         log('Staff #'+str(staff_id)+': '+action)
+    @app.get('/staff/registrations')
+    @admin
+    def staff_registrations():
+        items=rows("""SELECT e.*,u.username,u.full_name,u.active AS account_active,
+            s.id AS matching_id,s.full_name AS matching_name,s.role AS matching_role,s.branch AS matching_branch,s.active AS matching_active,
+            (SELECT user_id FROM employee_accounts WHERE staff_id=s.id) AS linked_user
+            FROM employee_accounts e JOIN users u ON u.id=e.user_id
+            LEFT JOIN staff_profiles s ON s.staff_code=e.staff_code
+            ORDER BY CASE e.status WHEN 'pending' THEN 0 ELSE 1 END,e.requested_at DESC""")
+        return render_template('staff_registrations.html',items=items)
+    @app.post('/staff/registrations/<int:uid>/review')
+    @admin
+    def staff_review(uid):
+        decision=request.form.get('decision','')
+        if decision not in ('approve','reject'): abort(400)
+        try:
+            with conn():
+                conn().execute('BEGIN IMMEDIATE')
+                found=rows("SELECT e.*,u.full_name FROM employee_accounts e JOIN users u ON u.id=e.user_id WHERE e.user_id=? AND e.status='pending'",(uid,))
+                if not found: return go('staff_registrations','This request has already been reviewed or does not exist.')
+                a=found[0]; sid=None
+                if decision=='approve':
+                    existing=rows('SELECT * FROM staff_profiles WHERE staff_code=?',(a['staff_code'],))
+                    if existing:
+                        p=existing[0]
+                        if request.form.get('link_existing')!='yes' or not p['active'] or rows('SELECT user_id FROM employee_accounts WHERE staff_id=?',(p['id'],)) or (p['role']=='Pharmacist')!=(a['account_type']=='pharmacist') or p['full_name'].casefold()!=a['full_name'].casefold() or p['branch'].casefold()!=a['branch'].casefold():
+                            return go('staff_registrations','Existing profile must be active, unlinked and match the requested name, branch and account type. Confirm the link or decline the request.')
+                        sid=p['id']
+                    else:
+                        if request.form.get('link_existing')=='yes': return go('staff_registrations','Profile no longer matches. Reload and review again.')
+                        role='Pharmacist' if a['account_type']=='pharmacist' else 'Pharmacy technician'
+                        sid=conn().execute('INSERT INTO staff_profiles(staff_code,full_name,role,branch,responsibility,created_at) VALUES(?,?,?,?,?,?)',(a['staff_code'],a['full_name'],role,a['branch'],'',now())).lastrowid
+                    conn().execute('UPDATE users SET active=1 WHERE id=?',(uid,))
+                    staff_log(sid,'Approved employee login #'+str(uid))
+                else:
+                    conn().execute('UPDATE users SET active=0 WHERE id=?',(uid,))
+                    log('Declined employee registration #'+str(uid))
+                conn().execute('UPDATE employee_accounts SET status=?,staff_id=?,reviewed_at=?,reviewed_by=? WHERE user_id=?',('approved' if decision=='approve' else 'rejected',sid,now(),g.user['username'],uid))
+            return go('staff_registrations','Registration approved.' if decision=='approve' else 'Registration declined.')
+        except sqlite3.IntegrityError: return go('staff_registrations','Registration could not be linked. Check the staff ID and try again.')
+    @app.get('/employee')
+    @protected()
+    def employee_dashboard():
+        if g.user['role'] not in ('staff','pharmacist'): abort(403)
+        sid=g.user['staff_id']
+        profile=rows('SELECT * FROM staff_profiles WHERE id=? AND active=1',(sid,))
+        if not profile: abort(403)
+        assignments=rows("""SELECT o.id,o.item_name,o.quantity,o.total_cents,a.branch,a.assigned_at
+            FROM staff_order_assignments a JOIN orders o ON o.id=a.order_id WHERE a.staff_id=? AND o.status='Simulated' ORDER BY a.assigned_at DESC""",(sid,))
+        return render_template('employee_dashboard.html',profile=profile[0],assignments=assignments,
+            units=sum(r['quantity'] for r in assignments),value=sum(r['total_cents'] for r in assignments)/100,
+            activity=rows('SELECT action,created_at FROM staff_activity WHERE staff_id=? ORDER BY id DESC LIMIT 50',(sid,)))
     @app.get('/about')
     def about():
         return render_template('about.html')
@@ -274,6 +362,9 @@ def create_app(config=None):
                         if sid is None:
                             cur=conn().execute('INSERT INTO staff_profiles(staff_code,full_name,role,branch,responsibility,created_at) VALUES(?,?,?,?,?,?)',vals+(now(),)); staff_log(cur.lastrowid,'Created profile')
                         else:
+                            linked=rows('SELECT account_type FROM employee_accounts WHERE staff_id=?',(sid,))
+                            if linked and ((form['role']=='Pharmacist')!=(linked[0]['account_type']=='pharmacist')):
+                                return go('staff','Linked login type cannot be changed through the profile editor.')
                             conn().execute('UPDATE staff_profiles SET staff_code=?,full_name=?,role=?,branch=?,responsibility=? WHERE id=?',vals+(sid,));staff_log(sid,'Updated profile')
                     return go('staff','Staff profile saved.')
                 except sqlite3.IntegrityError: flash('This staff ID is already in use.')

@@ -1,0 +1,23 @@
+{% extends 'base.html' %}
+{% block title %}Registration requests | Pharmacy Handler{% endblock %}
+{% block content %}
+<div class="heading"><div><p class="eyebrow">STAFF &amp; ACCESS MANAGEMENT</p><h1>Registration requests</h1><p>Review fictional employee details before granting access. Passwords are never displayed.</p></div><a class="button" href="{{ url_for('staff') }}">Manage staff</a></div>
+<div class="metrics">{% for status in ('pending','approved','rejected') %}<article class="panel metric"><small>{{ status|capitalize }}</small><strong>{{ items|selectattr('status','equalto',status)|list|length }}</strong></article>{% endfor %}</div>
+{% for a in items %}
+<article class="panel registration-request">
+  <div class="heading"><h2>{{ a.full_name }}</h2><span class="tag">{{ a.status|capitalize }}</span></div>
+  <div class="two"><div><small>Username</small><p>{{ a.username }}</p><small>Account type</small><p>{{ a.account_type|capitalize }}</p></div><div><small>Employee ID / Branch</small><p>{{ a.staff_code }} · {{ a.branch }}</p><small>Requested</small><p>{{ a.requested_at }}</p></div></div>
+  {% if a.status=='pending' %}
+    {% if a.matching_id %}<div class="demo"><strong>Existing staff profile:</strong> {{ a.matching_name }} · {{ a.matching_role }} · {{ a.matching_branch }}. {% if a.linked_user %}Already linked to an account.{% elif not a.matching_active %}Inactive profile.{% else %}Check the details before linking.{% endif %}</div>{% else %}<p>Approval creates a new staff profile. Staff members start with the Pharmacy technician profile role; administrators can edit non-pharmacist responsibilities later.</p>{% endif %}
+    <div class="staff-actions">
+      <form method="post" action="{{ url_for('staff_review',uid=a.user_id) }}" data-confirm="Approve this fictional employee registration?">
+        <input type="hidden" name="_csrf" value="{{ csrf() }}"><input type="hidden" name="decision" value="approve">
+        {% if a.matching_id %}<input type="hidden" name="link_existing" value="yes">{% endif %}
+        <button class="primary" {% if a.matching_id and (a.linked_user or not a.matching_active or (a.matching_role=='Pharmacist')!=(a.account_type=='pharmacist') or a.matching_name|lower!=a.full_name|lower or a.matching_branch|lower!=a.branch|lower) %}disabled{% endif %}>{{ 'Approve & link existing profile' if a.matching_id else 'Approve & create profile' }}</button>
+      </form>
+      <form method="post" action="{{ url_for('staff_review',uid=a.user_id) }}" data-confirm="Decline this registration?"><input type="hidden" name="_csrf" value="{{ csrf() }}"><input type="hidden" name="decision" value="reject"><button>Decline</button></form>
+    </div>
+  {% else %}<p>Reviewed {{ a.reviewed_at }} by {{ a.reviewed_by }}.</p>{% if a.staff_id %}<a href="{{ url_for('staff_form',sid=a.staff_id) }}">Open linked staff profile</a>{% endif %}{% endif %}
+</article>
+{% else %}<section class="panel"><h2>No registration requests yet</h2><p>Staff and pharmacists can submit a request from the sign-up page after signing out.</p></section>{% endfor %}
+{% endblock %}

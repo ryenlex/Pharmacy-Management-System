@@ -13,3 +13,17 @@ if($('#fishsvg')){const heads=$$('.fish-label'),causes=$$('.fish-input');functio
 function rpn(){if($('#rpn-result'))$('#rpn-result').textContent=$$('.rpn').every(x=>x.checkValidity()&&x.value!=='')?$$('.rpn').reduce((a,x)=>a*Number(x.value),1):'Invalid'}$$('.rpn').forEach(x=>x.addEventListener('input',rpn));rpn();
 function qfd(){const out=[0,0,0];$$('#qfd-table tbody tr').forEach(r=>{const imp=r.querySelector('.importance');if(imp.checkValidity())r.querySelectorAll('.relation').forEach((x,i)=>out[i]+=Number(imp.value)*Number(x.value))});$$('.qscore').forEach((x,i)=>x.textContent=out[i])}if($('#qfd-table')){$('#qfd-table').addEventListener('input',qfd);qfd()}
 function costs(){if(!$('#coq-result'))return;$('#coq-result').textContent=$$('.coq').every(x=>x.checkValidity()&&x.value!=='')?$$('.coq').reduce((a,x)=>a+Number(x.value),0).toFixed(2):'Invalid';const b=Number($('#baseline').value),v=Number($('#improved').value);$('#bench-result').textContent=b>0&&v>=0&&$('#improved').value!==''?((b-v)/b*100).toFixed(1)+'%':'Invalid'}$$('.coq,#baseline,#improved').forEach(x=>x.addEventListener('input',costs));costs();
+
+// Account type controls; server independently validates every registration.
+if ($('#employee-fields')) {
+  const updateAccountType=()=>{
+    const kind=document.querySelector('input[name="account_type"]:checked')?.value;
+    const employee=kind==='staff'||kind==='pharmacist';
+    const fields=$('#employee-fields'); fields.hidden=!employee;
+    fields.querySelectorAll('input').forEach(el=>{el.required=employee;el.disabled=!employee});
+    $('#account-form input[name="password"]').minLength=employee?12:10;
+    $('#password-rule').textContent=employee?'Employee passwords must contain at least 12 characters.':'Customer passwords must contain at least 10 characters.';
+    $('#account-submit').textContent=employee?'Submit registration request':'Create account';
+  };
+  $$('input[name="account_type"]').forEach(el=>el.addEventListener('change',updateAccountType));updateAccountType();
+}

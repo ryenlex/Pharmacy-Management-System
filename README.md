@@ -1,3 +1,7 @@
+# Pharmacy Handler — academic review edition
+
+**Start with [README_REVIEW.md](README_REVIEW.md)** for the integrated Review 1 & 2 workspace, setup, evidence and limitations. The earlier README follows for retained functionality.
+
 # Pharmacy 2.0 — TQM Quality Lab
 
 Upgraded version of the original B.Tech CSE Pharmacy Management System. Flask is the primary web interface; the original CustomTkinter desktop application (`main.py`, `run.py`, `ui/`) and compatible SQLite schema are retained.

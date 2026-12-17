@@ -1,0 +1,536 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Pharmacy Handler | Review 1 &amp; 2</title><style>
+:root{--ink:#17354a;--muted:#536b78;--teal:#087f78;--line:#d7e2e5;--soft:#eaf5f3}*{box-sizing:border-box}body{margin:0;background:#edf2f4;color:var(--ink);font:15px/1.6 system-ui,Segoe UI,sans-serif}main{max-width:1080px;margin:24px auto;background:white;padding:clamp(18px,5vw,56px);border:1px solid var(--line);border-radius:16px}header{background:#123344;color:white;padding:36px;border-radius:12px}header p{color:#d8e6ec;margin:8px 0}h1{font-size:clamp(30px,5vw,50px);line-height:1.08;margin:12px 0}h2{margin:34px 0 12px;border-top:1px solid var(--line);padding-top:20px;font-size:24px;line-height:1.2}h2 span{color:var(--teal);font-size:14px;letter-spacing:1px;margin-right:7px}h3{font-size:18px;margin:21px 0 8px}p{margin:8px 0 12px}a{color:var(--teal)}.note{border-left:4px solid var(--teal);background:var(--soft);padding:12px 16px;margin:16px 0}.tablewrap{overflow:auto}table{border-collapse:collapse;width:100%;font-size:13px;margin:12px 0 18px}th,td{border-bottom:1px solid var(--line);padding:10px;vertical-align:top;text-align:left}th{background:var(--soft);color:#123c40}tr:nth-child(even){background:#f7fafb}.flow{display:flex;flex-wrap:wrap;align-items:center;gap:7px;margin:15px 0}.flow div{border:1px solid #afd1cc;background:var(--soft);padding:10px;border-radius:6px;max-width:220px;font-weight:600;font-size:13px}.flow b{color:var(--teal)}figure{margin:20px 0;overflow:auto;border:1px solid var(--line);padding:16px;border-radius:10px}figure svg{display:block;max-width:100%;height:auto;margin:auto}figcaption{text-align:center;font-size:12px;color:var(--muted);margin-top:8px}code{background:#eef3f5;padding:2px 5px;overflow-wrap:anywhere}pre{background:#eef3f5;padding:14px;overflow:auto;font-size:12px}nav{display:flex;gap:8px;flex-wrap:wrap;margin-top:16px}nav a,button{border:1px solid #b4c8ce;padding:6px 11px;border-radius:6px;background:white;color:var(--ink);text-decoration:none;font:inherit;cursor:pointer}.kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(160px,1fr));gap:12px;margin:18px 0}.kpis div{border:1px solid var(--line);padding:15px;border-radius:10px}.kpis strong{font-size:27px;display:block;color:var(--teal)}.small,footer{font-size:12px;color:var(--muted)}@media print{body{background:white}main{margin:0;padding:0;border:0}header{print-color-adjust:exact;-webkit-print-color-adjust:exact}nav,button{display:none}h2,h3{break-after:avoid}figure,tr{break-inside:avoid}table{font-size:10pt}figure svg{max-height:600px}a{color:inherit}} </style></head><body><main><header><p>AMRAPALI UNIVERSITY · B.TECH CSE · SEMESTER V</p><h1>Pharmacy Handler</h1><p>Improvement of usability and process quality using Total Quality Management</p><p>Review 1 — Planning, analysis and system design<br>Review 2 — Implementation, integration and quality</p><p>Academic prototype · December 2026</p></header><nav><a href="#s1">Review 1</a><a href="#s8">Module design</a><a href="#s12">FMEA</a><a href="#s14">Review 2</a><a href="#s16">Test evidence</a><a href="#s18">Demo checklist</a><button onclick="window.print()">Print / Save as PDF</button></nav><div class="note"><b>Scope and evidence.</b> This report follows the professor's <i>TQM Project — General Review: Review 1 and 2</i>, Part A, Part B section 6 and Part C. All products, supplier accounts, requests, units and billing points are fictional training data. This is not a clinical system or online medicine shop. The new integrated workflow uses additive rv_ tables, shares the existing login and database, and does not convert earlier inventory records into batch stock. The professor's referenced Excel starting tables were not provided. Full Flask runtime and physical-device tests are pending; recorded SQLite tests below were actually run.</div><h2 id="s1"><span>01</span> Problem statement</h2><p>The earlier application primarily managed inventory records, searches, alerts and simulated orders. Those functions improve interface usability but do not demonstrate traceability across procurement, inventory, verification, billing and settlement. The proposed review workspace links these activities with explicit roles, state changes and an auditable batch ledger. Its central problem is fragmented records that permit repeated entries, incomplete approvals and unexplained inventory changes.</p><h2 id="s2"><span>02</span> Objectives</h2><p>Build a coherent, easily understood academic management workflow. Preserve the existing dashboard, themes, staff registration, calendar, search and TQM lab. Reduce preventable transaction errors, make batch balances traceable and enable quality decisions based on observed data rather than unsupported improvement claims. Use mobile-responsive forms, feedback messages, scoped navigation and confirmations to address the assigned usability goal.</p><h2 id="s3"><span>03</span> Stakeholders and role-based permissions</h2><div class="tablewrap"><table><thead><tr><th>Stakeholder</th><th>Accessible information and activity</th><th>Approval / restrictions</th><th>Reports</th></tr></thead><tbody><tr><td>Admin</td><td>All training modules, employee approval, role assignment, purchase approval, adjustments and settlement</td><td>No public admin registration. Review and record reasons for cancellations/corrections.</td><td>All quality KPIs, audit and staff performance</td></tr><tr><td>Inventory manager</td><td>Product and supplier masters, PO creation, receiving, batch count and condition checks</td><td>Cannot approve own PO or authorize stock adjustment; cannot verify requests.</td><td>Batch ledger, counts and reorder alerts</td></tr><tr><td>Supplier</td><td>Own approved or acknowledged purchase records</td><td>Acknowledge own orders only; no inventory edits or customer records.</td><td>Own PO status</td></tr><tr><td>Customer</td><td>Own fictional requests, status, bill points and return request</td><td>No other customer records or privileged actions.</td><td>Own request and settlement history</td></tr><tr><td>Pharmacist (simulated)</td><td>Training request verification, batch availability, fictional allocation</td><td>Requires approved employee account; cannot perform cashier operations.</td><td>Allocation and batch records</td></tr><tr><td>Cashier</td><td>Training bill creation, recorded points, agent assignment, refund settlement</td><td>Cannot allocate batches or approve purchase orders.</td><td>Billing, payment and return status</td></tr><tr><td>Delivery agent</td><td>Assigned fictional handoff records</td><td>Only own assigned completion; no addresses or external dispatch.</td><td>Own assigned status</td></tr></tbody></table></div><p>General staff register through the existing employee approval flow. Admin assigns cashier, inventory manager, supplier or delivery roles in Roles &amp; access. Approved simulated pharmacist accounts receive pharmacist access; ordinary member accounts become customers. Revocation is checked at every new command. A local CLI can seed fictional reviewer accounts with randomly generated passwords.</p><h2 id="s4"><span>04</span> VOC and CTQ</h2><div class="tablewrap"><table><thead><tr><th>Stakeholder need (VOC)</th><th>Critical-to-quality requirement (CTQ)</th><th>Measure / target for trial</th></tr></thead><tbody><tr><td>Admin: trustworthy records</td><td>Traceable actor, time, operation and reason</td><td>All accepted review commands recorded</td></tr><tr><td>Inventory: accurate stock</td><td>No negative balance; reconciliation count history</td><td>Exact observed counts / total counts; improve over repeated counts</td></tr><tr><td>Supplier: unambiguous receipt</td><td>One GRN per approved and acknowledged PO</td><td>Duplicate receipts accepted: 0 in selected tests</td></tr><tr><td>Customer: predictable response</td><td>Visible request status and personal history</td><td>Verification elapsed seconds; collect usability feedback</td></tr><tr><td>Pharmacist: valid training checks</td><td>Block locked, held, expired or insufficient fictional stock</td><td>Invalid selected allocations accepted: 0 in tests</td></tr><tr><td>Cashier: correct totals</td><td>Snapshot unit points; exact simulated payment</td><td>Billing discrepancies / recorded payments</td></tr><tr><td>Delivery: clear assignment</td><td>Only assigned role confirms status</td><td>Unauthorized completions accepted: 0 in tests</td></tr></tbody></table></div><p>VOC entries are design hypotheses inferred from the review document, not survey responses. Validate them with consenting reviewers and use anonymized feedback later.</p><h2 id="s5"><span>05</span> Complete process flow</h2><div class="flow"><div>Product master</div><b aria-hidden="true">→</b><div>Supplier record</div><b aria-hidden="true">→</b><div>PO creation</div><b aria-hidden="true">→</b><div>Admin approval</div><b aria-hidden="true">→</b><div>Supplier acknowledgement</div><b aria-hidden="true">→</b><div>GRN &amp; condition check</div><b aria-hidden="true">→</b><div>Batch ledger</div><b aria-hidden="true">→</b><div>Customer training request</div><b aria-hidden="true">→</b><div>Verification</div><b aria-hidden="true">→</b><div>FEFO allocation</div><b aria-hidden="true">→</b><div>Demo bill</div><b aria-hidden="true">→</b><div>Demo payment</div><b aria-hidden="true">→</b><div>Assigned handoff</div><b aria-hidden="true">→</b><div>Return / refund</div><b aria-hidden="true">→</b><div>Reports &amp; PDCA</div></div><p>Exception paths: invalid or repeated step → reject and audit; storage condition hold → exclude from allocation; unmatched count → admin correction with reason; cancellation before handoff → reverse virtual allocation and record points refund where required; completed return → settle points without restoring usable stock.</p><h2 id="s6"><span>06</span> SIPOC</h2><div class="tablewrap"><table><thead><tr><th>Suppliers</th><th>Inputs</th><th>Process</th><th>Outputs</th><th>Customers</th></tr></thead><tbody><tr><td>Inventory staff; supplier</td><td>Training item code, PO quantity, receipt condition</td><td>Approve → acknowledge → receive</td><td>GRN, batch and stock movement</td><td>Inventory manager, admin</td></tr><tr><td>Customer; simulated pharmacist</td><td>Training request and token, eligible batch records</td><td>Verify → allocate</td><td>Verified request and allocation ledger</td><td>Cashier, customer</td></tr><tr><td>Cashier; delivery agent</td><td>Allocated record, snapshot points, assigned account</td><td>Bill → record points → confirm status → settle return</td><td>Bill, payment record, delivery and refund status</td><td>Customer, admin</td></tr><tr><td>All stakeholders</td><td>Audit entries, observed counts, timing, feedback</td><td>Measure → identify causes → improve</td><td>KPIs, Pareto, FMEA and PDCA evidence</td><td>Project team, reviewer</td></tr></tbody></table></div><h2 id="s7"><span>07</span> Software requirements specification</h2><div class="tablewrap"><table><thead><tr><th>ID</th><th>Requirement</th><th>Acceptance</th></tr></thead><tbody><tr><td>FR-01</td><td>Authenticated role-scoped actions and employee approvals</td><td>Pending/disabled employees cannot execute commands</td></tr><tr><td>FR-02</td><td>Master CRUD and archival</td><td>Unique codes, validation, retained historical relations</td></tr><tr><td>FR-03</td><td>Purchase, approval, acknowledgement and receipt</td><td>Single receipt creates linked batch and ledger entry</td></tr><tr><td>FR-04</td><td>Batch monitoring, reconciliation and FEFO</td><td>No held/expired/negative stock allocated</td></tr><tr><td>FR-05</td><td>Training verification</td><td>No real clinical information; status checked before allocation</td></tr><tr><td>FR-06</td><td>Billing, simulated payment, delivery and return</td><td>Snapshot points, exact payment, assigned completion, one settlement</td></tr><tr><td>FR-07</td><td>Audit and evidence</td><td>Record accepted and rule-blocked commands, export CSV</td></tr><tr><td>FR-08</td><td>Settings and backup</td><td>Pause non-admin review commands; SQLite backup command</td></tr><tr><td>NFR-01</td><td>Security</td><td>Existing hashed passwords, CSRF, role checks, parameterized SQL</td></tr><tr><td>NFR-02</td><td>Integrity</td><td>Atomic writes, constraints, foreign keys, idempotency tokens</td></tr><tr><td>NFR-03</td><td>Usability</td><td>Responsive layouts, dark/light themes, clear feedback and confirmation</td></tr><tr><td>NFR-04</td><td>Maintainability</td><td>Separate core business logic, Flask adapter, templates, tests</td></tr><tr><td>NFR-05</td><td>Privacy and scope</td><td>Fictional records only; local demonstration; no external payment, clinical or delivery integrations</td></tr></tbody></table></div><h2 id="s8"><span>08</span> Six major modules: purpose, inputs and outputs</h2><div class="tablewrap"><table><thead><tr><th>Module</th><th>Inputs → processing → outputs</th><th>Tables / connection</th></tr></thead><tbody><tr><td>1. Medicine/product master</td><td>Fictional code/name, points and reorder level → validate, add/update/archive → active product record</td><td>rv_products → PO and request</td></tr><tr><td>2. Supplier and purchase</td><td>Supplier code/account + product/quantity → PO, approval, acknowledgement, receipt → GRN</td><td>rv_suppliers, rv_po, rv_grn → batch</td></tr><tr><td>3. Inventory, batch and FEFO</td><td>GRN, expiry, condition, observed count → batch, reconciliation, allocation → movement records</td><td>rv_batches, rv_movements, rv_counts, rv_conditions, rv_allocations → request/bill</td></tr><tr><td>4. Prescription/clinical verification (training only)</td><td>Fictional token and request → role-based training check → verified/rejected/allocated status</td><td>rv_requests, rv_allocations → bill. No real clinical decision.</td></tr><tr><td>5. POS, billing and payment</td><td>Allocated request and snapshot points → bill and exact recorded points → assigned handoff, return settlement</td><td>rv_bills, rv_payments, rv_deliveries, rv_returns → reports</td></tr><tr><td>6. Replenishment, storage conditions and reports</td><td>Batch balances and count/condition observations → threshold checks and audit aggregation → alerts, quality metrics and CSV</td><td>rv_products, rv_batches, rv_counts, rv_conditions, rv_audit, rv_pdca</td></tr></tbody></table></div><h3>Individual module flows</h3><h3>Master</h3><div class="flow"><div>Enter fictional attributes</div><b aria-hidden="true">→</b><div>Validate unique code</div><b aria-hidden="true">→</b><div>Save/update/archive</div><b aria-hidden="true">→</b><div>Select in next module</div></div><h3>Supplier and purchase</h3><div class="flow"><div>Link approved supplier</div><b aria-hidden="true">→</b><div>Create PO</div><b aria-hidden="true">→</b><div>Approve</div><b aria-hidden="true">→</b><div>Acknowledge</div><b aria-hidden="true">→</b><div>Receive/validate</div><b aria-hidden="true">→</b><div>GRN</div></div><h3>Batch inventory</h3><div class="flow"><div>GRN</div><b aria-hidden="true">→</b><div>Create batch and movement</div><b aria-hidden="true">→</b><div>Record condition/count</div><b aria-hidden="true">→</b><div>Exclude hold/expiry</div><b aria-hidden="true">→</b><div>Reorder alert</div></div><h3>Verification</h3><div class="flow"><div>Own request</div><b aria-hidden="true">→</b><div>Check token</div><b aria-hidden="true">→</b><div>Review decision</div><b aria-hidden="true">→</b><div>Eligible fictional allocation</div><b aria-hidden="true">→</b><div>Allocation records</div></div><h3>Billing</h3><div class="flow"><div>Allocated request</div><b aria-hidden="true">→</b><div>Snapshot bill</div><b aria-hidden="true">→</b><div>Record exact points</div><b aria-hidden="true">→</b><div>Assign handoff</div><b aria-hidden="true">→</b><div>Confirm</div><b aria-hidden="true">→</b><div>Return/refund</div></div><h3>Reports</h3><div class="flow"><div>Capture audit</div><b aria-hidden="true">→</b><div>Aggregate measures</div><b aria-hidden="true">→</b><div>Rank blocked reasons</div><b aria-hidden="true">→</b><div>Review FMEA</div><b aria-hidden="true">→</b><div>PDCA and corrective actions</div></div><h2 id="s9"><span>09</span> Use case diagram</h2><figure><svg width="347pt" height="585pt"
+ viewBox="0.00 0.00 347.41 585.00" xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink">
+<g id="graph0" class="graph" transform="scale(1 1) rotate(0) translate(4 581)">
+<title>G</title>
+<polygon fill="white" stroke="transparent" points="-4,4 -4,-581 343.41,-581 343.41,4 -4,4"/>
+<g id="clust1" class="cluster">
+<title>cluster_app</title>
+<path fill="white" stroke="#087f78" d="M115,-8C115,-8 327.41,-8 327.41,-8 333.41,-8 339.41,-14 339.41,-20 339.41,-20 339.41,-557 339.41,-557 339.41,-563 333.41,-569 327.41,-569 327.41,-569 115,-569 115,-569 109,-569 103,-563 103,-557 103,-557 103,-20 103,-20 103,-14 109,-8 115,-8"/>
+<text text-anchor="middle" x="221.21" y="-553.8" font-family="Arial" font-size="14.00">Pharmacy Handler · Training system</text>
+</g>
+<!-- Admin -->
+<g id="node1" class="node">
+<title>Admin</title>
+<polygon fill="#e8eef2" stroke="#a6c5c5" points="62.5,-484 8.5,-484 8.5,-448 62.5,-448 62.5,-484"/>
+<text text-anchor="middle" x="35.5" y="-463.2" font-family="Arial" font-size="11.00">Admin</text>
+</g>
+<!-- access -->
+<g id="node8" class="node">
+<title>access</title>
+<ellipse fill="#edf6f5" stroke="#a6c5c5" cx="221.21" cy="-520" rx="71.62" ry="18"/>
+<text text-anchor="middle" x="221.21" y="-517.2" font-family="Arial" font-size="11.00">Approve users / roles</text>
+</g>
+<!-- Admin&#45;&gt;access -->
+<g id="edge1" class="edge">
+<title>Admin&#45;&gt;access</title>
+<path fill="none" stroke="#7a989d" d="M62.68,-477.76C74.79,-482.9 89.46,-488.72 103,-493 120.71,-498.6 140.26,-503.56 158.24,-507.66"/>
+<polygon fill="#7a989d" stroke="#7a989d" points="157.96,-509.75 164.27,-509.02 158.88,-505.65 157.96,-509.75"/>
+</g>
+<!-- approve -->
+<g id="node10" class="node">
+<title>approve</title>
+<ellipse fill="#edf6f5" stroke="#a6c5c5" cx="221.21" cy="-412" rx="89" ry="18"/>
+<text text-anchor="middle" x="221.21" y="-409.2" font-family="Arial" font-size="11.00">Approve PO / acknowledge</text>
+</g>
+<!-- Admin&#45;&gt;approve -->
+<g id="edge2" class="edge">
+<title>Admin&#45;&gt;approve</title>
+<path fill="none" stroke="#7a989d" d="M62.68,-454.24C74.79,-449.1 89.46,-443.28 103,-439 118.29,-434.17 134.96,-429.8 150.8,-426.06"/>
+<polygon fill="#7a989d" stroke="#7a989d" points="151.69,-428.01 157.06,-424.61 150.74,-423.92 151.69,-428.01"/>
+</g>
+<!-- receipt -->
+<g id="node11" class="node">
+<title>receipt</title>
+<ellipse fill="#edf6f5" stroke="#a6c5c5" cx="221.21" cy="-358" rx="82.27" ry="18"/>
+<text text-anchor="middle" x="221.21" y="-355.2" font-family="Arial" font-size="11.00">Receive / reconcile batch</text>
+</g>
+<!-- Admin&#45;&gt;receipt -->
+<g id="edge3" class="edge">
+<title>Admin&#45;&gt;receipt</title>
+<path fill="none" stroke="#7a989d" d="M61.98,-447.86C65.19,-445.07 68.29,-442.09 71,-439 89.41,-418.04 80.48,-401.46 103,-385 113.96,-376.99 126.92,-371.3 140.16,-367.28"/>
+<polygon fill="#7a989d" stroke="#7a989d" points="141.05,-369.21 146.25,-365.55 139.9,-365.17 141.05,-369.21"/>
+</g>
+<!-- audit -->
+<g id="node17" class="node">
+<title>audit</title>
+<ellipse fill="#edf6f5" stroke="#a6c5c5" cx="221.21" cy="-466" rx="72.32" ry="18"/>
+<text text-anchor="middle" x="221.21" y="-463.2" font-family="Arial" font-size="11.00">View quality evidence</text>
+</g>
+<!-- Admin&#45;&gt;audit -->
+<g id="edge4" class="edge">
+<title>Admin&#45;&gt;audit</title>
+<path fill="none" stroke="#7a989d" d="M62.82,-466C83.75,-466 114.16,-466 142.68,-466"/>
+<polygon fill="#7a989d" stroke="#7a989d" points="142.73,-468.1 148.73,-466 142.73,-463.9 142.73,-468.1"/>
+</g>
+<!-- Inventory -->
+<g id="node2" class="node">
+<title>Inventory</title>
+<polygon fill="#e8eef2" stroke="#a6c5c5" points="66,-349 5,-349 5,-313 66,-313 66,-349"/>
+<text text-anchor="middle" x="35.5" y="-328.2" font-family="Arial" font-size="11.00">Inventory</text>
+</g>
+<!-- master -->
+<g id="node9" class="node">
+<title>master</title>
+<ellipse fill="#edf6f5" stroke="#a6c5c5" cx="221.21" cy="-304" rx="93.42" ry="18"/>
+<text text-anchor="middle" x="221.21" y="-301.2" font-family="Arial" font-size="11.00">Manage masters / create PO</text>
+</g>
+<!-- Inventory&#45;&gt;master -->
+<g id="edge5" class="edge">
+<title>Inventory&#45;&gt;master</title>
+<path fill="none" stroke="#7a989d" d="M66.02,-326.66C86.19,-323.7 113.97,-319.61 140.4,-315.73"/>
+<polygon fill="#7a989d" stroke="#7a989d" points="140.74,-317.8 146.37,-314.85 140.13,-313.65 140.74,-317.8"/>
+</g>
+<!-- Inventory&#45;&gt;receipt -->
+<g id="edge6" class="edge">
+<title>Inventory&#45;&gt;receipt</title>
+<path fill="none" stroke="#7a989d" d="M66.02,-335.34C87.7,-338.52 118.16,-343 146.29,-347.14"/>
+<polygon fill="#7a989d" stroke="#7a989d" points="146.01,-349.22 152.25,-348.01 146.62,-345.06 146.01,-349.22"/>
+</g>
+<!-- Supplier -->
+<g id="node3" class="node">
+<title>Supplier</title>
+<polygon fill="#e8eef2" stroke="#a6c5c5" points="63.5,-430 7.5,-430 7.5,-394 63.5,-394 63.5,-430"/>
+<text text-anchor="middle" x="35.5" y="-409.2" font-family="Arial" font-size="11.00">Supplier</text>
+</g>
+<!-- Supplier&#45;&gt;approve -->
+<g id="edge7" class="edge">
+<title>Supplier&#45;&gt;approve</title>
+<path fill="none" stroke="#7a989d" d="M63.61,-412C80.37,-412 103,-412 125.83,-412"/>
+<polygon fill="#7a989d" stroke="#7a989d" points="125.95,-414.1 131.95,-412 125.95,-409.9 125.95,-414.1"/>
+</g>
+<!-- Customer -->
+<g id="node4" class="node">
+<title>Customer</title>
+<polygon fill="#e8eef2" stroke="#a6c5c5" points="67.5,-187 3.5,-187 3.5,-151 67.5,-151 67.5,-187"/>
+<text text-anchor="middle" x="35.5" y="-166.2" font-family="Arial" font-size="11.00">Customer</text>
+</g>
+<!-- req -->
+<g id="node12" class="node">
+<title>req</title>
+<ellipse fill="#edf6f5" stroke="#a6c5c5" cx="221.21" cy="-196" rx="67.9" ry="18"/>
+<text text-anchor="middle" x="221.21" y="-193.2" font-family="Arial" font-size="11.00">Submit own request</text>
+</g>
+<!-- Customer&#45;&gt;req -->
+<g id="edge8" class="edge">
+<title>Customer&#45;&gt;req</title>
+<path fill="none" stroke="#7a989d" d="M67.66,-173.58C91.56,-177.09 125.36,-182.06 155.08,-186.43"/>
+<polygon fill="#7a989d" stroke="#7a989d" points="155.12,-188.56 161.36,-187.35 155.73,-184.4 155.12,-188.56"/>
+</g>
+<!-- ret -->
+<g id="node16" class="node">
+<title>ret</title>
+<ellipse fill="#edf6f5" stroke="#a6c5c5" cx="221.21" cy="-142" rx="73.93" ry="18"/>
+<text text-anchor="middle" x="221.21" y="-139.2" font-family="Arial" font-size="11.00">Request / settle return</text>
+</g>
+<!-- Customer&#45;&gt;ret -->
+<g id="edge9" class="edge">
+<title>Customer&#45;&gt;ret</title>
+<path fill="none" stroke="#7a989d" d="M67.66,-164.42C90.6,-161.05 122.68,-156.33 151.5,-152.1"/>
+<polygon fill="#7a989d" stroke="#7a989d" points="151.96,-154.15 157.6,-151.2 151.35,-150 151.96,-154.15"/>
+</g>
+<!-- Pharmacist -->
+<g id="node5" class="node">
+<title>Pharmacist</title>
+<polygon fill="#e8eef2" stroke="#a6c5c5" points="71,-268 0,-268 0,-232 71,-232 71,-268"/>
+<text text-anchor="middle" x="35.5" y="-247.2" font-family="Arial" font-size="11.00">Pharmacist</text>
+</g>
+<!-- verify -->
+<g id="node13" class="node">
+<title>verify</title>
+<ellipse fill="#edf6f5" stroke="#a6c5c5" cx="221.21" cy="-250" rx="92.01" ry="18"/>
+<text text-anchor="middle" x="221.21" y="-247.2" font-family="Arial" font-size="11.00">Verify / allocate training units</text>
+</g>
+<!-- Pharmacist&#45;&gt;verify -->
+<g id="edge10" class="edge">
+<title>Pharmacist&#45;&gt;verify</title>
+<path fill="none" stroke="#7a989d" d="M71.05,-250C85.9,-250 104.07,-250 122.56,-250"/>
+<polygon fill="#7a989d" stroke="#7a989d" points="122.84,-252.1 128.84,-250 122.84,-247.9 122.84,-252.1"/>
+</g>
+<!-- Cashier -->
+<g id="node6" class="node">
+<title>Cashier</title>
+<polygon fill="#e8eef2" stroke="#a6c5c5" points="62.5,-106 8.5,-106 8.5,-70 62.5,-70 62.5,-106"/>
+<text text-anchor="middle" x="35.5" y="-85.2" font-family="Arial" font-size="11.00">Cashier</text>
+</g>
+<!-- bill -->
+<g id="node14" class="node">
+<title>bill</title>
+<ellipse fill="#edf6f5" stroke="#a6c5c5" cx="221.21" cy="-88" rx="81.36" ry="18"/>
+<text text-anchor="middle" x="221.21" y="-85.2" font-family="Arial" font-size="11.00">Record demo bill / points</text>
+</g>
+<!-- Cashier&#45;&gt;bill -->
+<g id="edge11" class="edge">
+<title>Cashier&#45;&gt;bill</title>
+<path fill="none" stroke="#7a989d" d="M62.82,-88C81.56,-88 107.89,-88 133.66,-88"/>
+<polygon fill="#7a989d" stroke="#7a989d" points="133.84,-90.1 139.84,-88 133.84,-85.9 133.84,-90.1"/>
+</g>
+<!-- handoff -->
+<g id="node15" class="node">
+<title>handoff</title>
+<ellipse fill="#edf6f5" stroke="#a6c5c5" cx="221.21" cy="-34" rx="79.25" ry="18"/>
+<text text-anchor="middle" x="221.21" y="-31.2" font-family="Arial" font-size="11.00">Assign / confirm handoff</text>
+</g>
+<!-- Cashier&#45;&gt;handoff -->
+<g id="edge12" class="edge">
+<title>Cashier&#45;&gt;handoff</title>
+<path fill="none" stroke="#7a989d" d="M62.68,-76.24C74.79,-71.1 89.46,-65.28 103,-61 119.49,-55.79 137.58,-51.12 154.51,-47.2"/>
+<polygon fill="#7a989d" stroke="#7a989d" points="155.31,-49.17 160.69,-45.78 154.37,-45.07 155.31,-49.17"/>
+</g>
+<!-- Cashier&#45;&gt;ret -->
+<g id="edge13" class="edge">
+<title>Cashier&#45;&gt;ret</title>
+<path fill="none" stroke="#7a989d" d="M62.68,-99.76C74.79,-104.9 89.46,-110.72 103,-115 120.35,-120.48 139.47,-125.36 157.15,-129.41"/>
+<polygon fill="#7a989d" stroke="#7a989d" points="156.77,-131.48 163.08,-130.75 157.69,-127.38 156.77,-131.48"/>
+</g>
+<!-- Delivery -->
+<g id="node7" class="node">
+<title>Delivery</title>
+<polygon fill="#e8eef2" stroke="#a6c5c5" points="63.5,-52 7.5,-52 7.5,-16 63.5,-16 63.5,-52"/>
+<text text-anchor="middle" x="35.5" y="-31.2" font-family="Arial" font-size="11.00">Delivery</text>
+</g>
+<!-- Delivery&#45;&gt;handoff -->
+<g id="edge14" class="edge">
+<title>Delivery&#45;&gt;handoff</title>
+<path fill="none" stroke="#7a989d" d="M63.61,-34C82.73,-34 109.48,-34 135.46,-34"/>
+<polygon fill="#7a989d" stroke="#7a989d" points="135.7,-36.1 141.7,-34 135.7,-31.9 135.7,-36.1"/>
+</g>
+</g>
+</svg>
+<figcaption>Figure 1 — Stakeholders and use cases (training workspace)</figcaption></figure><h2 id="s10"><span>10</span> Entity relationship diagram</h2><figure><svg width="809pt" height="427pt"
+ viewBox="0.00 0.00 809.23 427.00" xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink">
+<g id="graph0" class="graph" transform="scale(1 1) rotate(0) translate(4 423)">
+<title>G</title>
+<polygon fill="white" stroke="transparent" points="-4,4 -4,-423 805.23,-423 805.23,4 -4,4"/>
+<!-- users -->
+<g id="node1" class="node">
+<title>users</title>
+<path fill="#edf6f5" stroke="#7aa7a5" d="M414.5,-419C414.5,-419 384.5,-419 384.5,-419 378.5,-419 372.5,-413 372.5,-407 372.5,-407 372.5,-395 372.5,-395 372.5,-389 378.5,-383 384.5,-383 384.5,-383 414.5,-383 414.5,-383 420.5,-383 426.5,-389 426.5,-395 426.5,-395 426.5,-407 426.5,-407 426.5,-413 420.5,-419 414.5,-419"/>
+<text text-anchor="middle" x="399.5" y="-404" font-family="Arial" font-size="10.00">users</text>
+<text text-anchor="middle" x="399.5" y="-393" font-family="Arial" font-size="10.00">PK id</text>
+</g>
+<!-- roles -->
+<g id="node2" class="node">
+<title>roles</title>
+<path fill="#edf6f5" stroke="#7aa7a5" d="M135,-346C135,-346 12,-346 12,-346 6,-346 0,-340 0,-334 0,-334 0,-322 0,-322 0,-316 6,-310 12,-310 12,-310 135,-310 135,-310 141,-310 147,-316 147,-322 147,-322 147,-334 147,-334 147,-340 141,-346 135,-346"/>
+<text text-anchor="middle" x="73.5" y="-331" font-family="Arial" font-size="10.00">employee_accounts / rv_roles</text>
+<text text-anchor="middle" x="73.5" y="-320" font-family="Arial" font-size="10.00">FK user_id</text>
+</g>
+<!-- users&#45;&gt;roles -->
+<g id="edge1" class="edge">
+<title>users&#45;&gt;roles</title>
+<path fill="none" stroke="#729497" d="M372.27,-394.07C324.56,-383.68 224.19,-361.82 152.97,-346.31"/>
+<polygon fill="#729497" stroke="#729497" points="153.35,-344.24 147.04,-345.02 152.45,-348.34 153.35,-344.24"/>
+</g>
+<!-- sup -->
+<g id="node3" class="node">
+<title>sup</title>
+<path fill="#edf6f5" stroke="#7aa7a5" d="M242.5,-346C242.5,-346 172.5,-346 172.5,-346 166.5,-346 160.5,-340 160.5,-334 160.5,-334 160.5,-322 160.5,-322 160.5,-316 166.5,-310 172.5,-310 172.5,-310 242.5,-310 242.5,-310 248.5,-310 254.5,-316 254.5,-322 254.5,-322 254.5,-334 254.5,-334 254.5,-340 248.5,-346 242.5,-346"/>
+<text text-anchor="middle" x="207.5" y="-331" font-family="Arial" font-size="10.00">rv_suppliers</text>
+<text text-anchor="middle" x="207.5" y="-320" font-family="Arial" font-size="10.00">PK id, FK user_id</text>
+</g>
+<!-- users&#45;&gt;sup -->
+<g id="edge2" class="edge">
+<title>users&#45;&gt;sup</title>
+<path fill="none" stroke="#729497" d="M372.4,-389.98C343.16,-379.17 295.9,-361.69 259.45,-348.21"/>
+<polygon fill="#729497" stroke="#729497" points="260.05,-346.19 253.7,-346.08 258.6,-350.13 260.05,-346.19"/>
+</g>
+<!-- req -->
+<g id="node8" class="node">
+<title>req</title>
+<path fill="#edf6f5" stroke="#7aa7a5" d="M613,-273C613,-273 500,-273 500,-273 494,-273 488,-267 488,-261 488,-261 488,-249 488,-249 488,-243 494,-237 500,-237 500,-237 613,-237 613,-237 619,-237 625,-243 625,-249 625,-249 625,-261 625,-261 625,-267 619,-273 613,-273"/>
+<text text-anchor="middle" x="556.5" y="-258" font-family="Arial" font-size="10.00">rv_requests</text>
+<text text-anchor="middle" x="556.5" y="-247" font-family="Arial" font-size="10.00">FK customer_id, product_id</text>
+</g>
+<!-- users&#45;&gt;req -->
+<g id="edge3" class="edge">
+<title>users&#45;&gt;req</title>
+<path fill="none" stroke="#729497" d="M426.58,-397.78C459.38,-393.56 513.81,-381.33 542.5,-346 557.61,-327.39 559.73,-299.26 558.95,-279.41"/>
+<polygon fill="#729497" stroke="#729497" points="561.04,-279.16 558.61,-273.28 556.85,-279.39 561.04,-279.16"/>
+</g>
+<!-- audit -->
+<g id="node16" class="node">
+<title>audit</title>
+<path fill="#edf6f5" stroke="#7aa7a5" d="M524.5,-346C524.5,-346 402.5,-346 402.5,-346 396.5,-346 390.5,-340 390.5,-334 390.5,-334 390.5,-322 390.5,-322 390.5,-316 396.5,-310 402.5,-310 402.5,-310 524.5,-310 524.5,-310 530.5,-310 536.5,-316 536.5,-322 536.5,-322 536.5,-334 536.5,-334 536.5,-340 530.5,-346 524.5,-346"/>
+<text text-anchor="middle" x="463.5" y="-331" font-family="Arial" font-size="10.00">rv_audit / rv_tokens / rv_pdca</text>
+<text text-anchor="middle" x="463.5" y="-320" font-family="Arial" font-size="10.00">FK actor</text>
+</g>
+<!-- users&#45;&gt;audit -->
+<g id="edge4" class="edge">
+<title>users&#45;&gt;audit</title>
+<path fill="none" stroke="#729497" d="M414.99,-382.81C423.72,-373.13 434.7,-360.95 444.01,-350.63"/>
+<polygon fill="#729497" stroke="#729497" points="445.69,-351.89 448.15,-346.03 442.57,-349.08 445.69,-351.89"/>
+</g>
+<!-- po -->
+<g id="node5" class="node">
+<title>po</title>
+<path fill="#edf6f5" stroke="#7aa7a5" d="M276.5,-273C276.5,-273 170.5,-273 170.5,-273 164.5,-273 158.5,-267 158.5,-261 158.5,-261 158.5,-249 158.5,-249 158.5,-243 164.5,-237 170.5,-237 170.5,-237 276.5,-237 276.5,-237 282.5,-237 288.5,-243 288.5,-249 288.5,-249 288.5,-261 288.5,-261 288.5,-267 282.5,-273 276.5,-273"/>
+<text text-anchor="middle" x="223.5" y="-258" font-family="Arial" font-size="10.00">rv_po</text>
+<text text-anchor="middle" x="223.5" y="-247" font-family="Arial" font-size="10.00">FK supplier_id, product_id</text>
+</g>
+<!-- sup&#45;&gt;po -->
+<g id="edge5" class="edge">
+<title>sup&#45;&gt;po</title>
+<path fill="none" stroke="#729497" d="M211.37,-309.81C213.46,-300.57 216.05,-289.04 218.31,-279.03"/>
+<polygon fill="#729497" stroke="#729497" points="220.39,-279.34 219.66,-273.03 216.29,-278.42 220.39,-279.34"/>
+</g>
+<!-- prod -->
+<g id="node4" class="node">
+<title>prod</title>
+<path fill="#edf6f5" stroke="#7aa7a5" d="M365.5,-346C365.5,-346 279.5,-346 279.5,-346 273.5,-346 267.5,-340 267.5,-334 267.5,-334 267.5,-322 267.5,-322 267.5,-316 273.5,-310 279.5,-310 279.5,-310 365.5,-310 365.5,-310 371.5,-310 377.5,-316 377.5,-322 377.5,-322 377.5,-334 377.5,-334 377.5,-340 371.5,-346 365.5,-346"/>
+<text text-anchor="middle" x="322.5" y="-331" font-family="Arial" font-size="10.00">rv_products</text>
+<text text-anchor="middle" x="322.5" y="-320" font-family="Arial" font-size="10.00">PK id, UNIQUE code</text>
+</g>
+<!-- prod&#45;&gt;po -->
+<g id="edge6" class="edge">
+<title>prod&#45;&gt;po</title>
+<path fill="none" stroke="#729497" d="M298.79,-309.99C284.81,-299.97 267.02,-287.21 252.25,-276.62"/>
+<polygon fill="#729497" stroke="#729497" points="253.46,-274.9 247.36,-273.11 251.01,-278.32 253.46,-274.9"/>
+</g>
+<!-- batch -->
+<g id="node7" class="node">
+<title>batch</title>
+<path fill="#edf6f5" stroke="#7aa7a5" d="M303.5,-109C303.5,-109 159.5,-109 159.5,-109 153.5,-109 147.5,-103 147.5,-97 147.5,-97 147.5,-85 147.5,-85 147.5,-79 153.5,-73 159.5,-73 159.5,-73 303.5,-73 303.5,-73 309.5,-73 315.5,-79 315.5,-85 315.5,-85 315.5,-97 315.5,-97 315.5,-103 309.5,-109 303.5,-109"/>
+<text text-anchor="middle" x="231.5" y="-94" font-family="Arial" font-size="10.00">rv_batches</text>
+<text text-anchor="middle" x="231.5" y="-83" font-family="Arial" font-size="10.00">UNIQUE FK grn_id, FK product_id</text>
+</g>
+<!-- prod&#45;&gt;batch -->
+<g id="edge7" class="edge">
+<title>prod&#45;&gt;batch</title>
+<path fill="none" stroke="#729497" d="M320.9,-309.82C317.39,-277.89 307.2,-207.87 281.5,-155 274.18,-139.95 262.75,-125.18 252.67,-113.73"/>
+<polygon fill="#729497" stroke="#729497" points="254.02,-112.09 248.45,-109.03 250.9,-114.9 254.02,-112.09"/>
+</g>
+<!-- prod&#45;&gt;req -->
+<g id="edge8" class="edge">
+<title>prod&#45;&gt;req</title>
+<path fill="none" stroke="#729497" d="M377.66,-310.26C412.67,-299.64 458.06,-285.87 494.34,-274.86"/>
+<polygon fill="#729497" stroke="#729497" points="494.95,-276.87 500.09,-273.12 493.74,-272.85 494.95,-276.87"/>
+</g>
+<!-- grn -->
+<g id="node6" class="node">
+<title>grn</title>
+<path fill="#edf6f5" stroke="#7aa7a5" d="M263.5,-191C263.5,-191 189.5,-191 189.5,-191 183.5,-191 177.5,-185 177.5,-179 177.5,-179 177.5,-167 177.5,-167 177.5,-161 183.5,-155 189.5,-155 189.5,-155 263.5,-155 263.5,-155 269.5,-155 275.5,-161 275.5,-167 275.5,-167 275.5,-179 275.5,-179 275.5,-185 269.5,-191 263.5,-191"/>
+<text text-anchor="middle" x="226.5" y="-176" font-family="Arial" font-size="10.00">rv_grn</text>
+<text text-anchor="middle" x="226.5" y="-165" font-family="Arial" font-size="10.00">UNIQUE FK po_id</text>
+</g>
+<!-- po&#45;&gt;grn -->
+<g id="edge9" class="edge">
+<title>po&#45;&gt;grn</title>
+<path fill="none" stroke="#729497" d="M224.15,-236.64C224.58,-225.14 225.15,-209.9 225.62,-197.34"/>
+<polygon fill="#729497" stroke="#729497" points="227.73,-197.12 225.86,-191.05 223.54,-196.97 227.73,-197.12"/>
+<text text-anchor="middle" x="232" y="-211.8" font-family="Arial" font-size="9.00">1:1</text>
+</g>
+<!-- grn&#45;&gt;batch -->
+<g id="edge10" class="edge">
+<title>grn&#45;&gt;batch</title>
+<path fill="none" stroke="#729497" d="M227.58,-154.64C228.3,-143.14 229.26,-127.9 230.04,-115.34"/>
+<polygon fill="#729497" stroke="#729497" points="232.16,-115.17 230.43,-109.05 227.96,-114.91 232.16,-115.17"/>
+<text text-anchor="middle" x="236" y="-129.8" font-family="Arial" font-size="9.00">1:1</text>
+</g>
+<!-- alloc -->
+<g id="node9" class="node">
+<title>alloc</title>
+<path fill="#edf6f5" stroke="#7aa7a5" d="M383.5,-36C383.5,-36 287.5,-36 287.5,-36 281.5,-36 275.5,-30 275.5,-24 275.5,-24 275.5,-12 275.5,-12 275.5,-6 281.5,0 287.5,0 287.5,0 383.5,0 383.5,0 389.5,0 395.5,-6 395.5,-12 395.5,-12 395.5,-24 395.5,-24 395.5,-30 389.5,-36 383.5,-36"/>
+<text text-anchor="middle" x="335.5" y="-21" font-family="Arial" font-size="10.00">rv_allocations</text>
+<text text-anchor="middle" x="335.5" y="-10" font-family="Arial" font-size="10.00">FK request_id, batch_id</text>
+</g>
+<!-- batch&#45;&gt;alloc -->
+<g id="edge11" class="edge">
+<title>batch&#45;&gt;alloc</title>
+<path fill="none" stroke="#729497" d="M256.41,-72.99C271.1,-62.97 289.78,-50.21 305.3,-39.62"/>
+<polygon fill="#729497" stroke="#729497" points="306.66,-41.23 310.43,-36.11 304.29,-37.76 306.66,-41.23"/>
+</g>
+<!-- mov -->
+<g id="node10" class="node">
+<title>mov</title>
+<path fill="#edf6f5" stroke="#7aa7a5" d="M706.5,-36C706.5,-36 582.5,-36 582.5,-36 576.5,-36 570.5,-30 570.5,-24 570.5,-24 570.5,-12 570.5,-12 570.5,-6 576.5,0 582.5,0 582.5,0 706.5,0 706.5,0 712.5,0 718.5,-6 718.5,-12 718.5,-12 718.5,-24 718.5,-24 718.5,-30 712.5,-36 706.5,-36"/>
+<text text-anchor="middle" x="644.5" y="-21" font-family="Arial" font-size="10.00">rv_movements</text>
+<text text-anchor="middle" x="644.5" y="-10" font-family="Arial" font-size="10.00">FK batch_id, actor, request_id</text>
+</g>
+<!-- batch&#45;&gt;mov -->
+<g id="edge12" class="edge">
+<title>batch&#45;&gt;mov</title>
+<path fill="none" stroke="#729497" d="M315.57,-75.55C388.29,-63.05 492.72,-45.09 564.29,-32.79"/>
+<polygon fill="#729497" stroke="#729497" points="564.68,-34.85 570.24,-31.77 563.97,-30.71 564.68,-34.85"/>
+</g>
+<!-- count -->
+<g id="node11" class="node">
+<title>count</title>
+<path fill="#edf6f5" stroke="#7aa7a5" d="M250.5,-36C250.5,-36 148.5,-36 148.5,-36 142.5,-36 136.5,-30 136.5,-24 136.5,-24 136.5,-12 136.5,-12 136.5,-6 142.5,0 148.5,0 148.5,0 250.5,0 250.5,0 256.5,0 262.5,-6 262.5,-12 262.5,-12 262.5,-24 262.5,-24 262.5,-30 256.5,-36 250.5,-36"/>
+<text text-anchor="middle" x="199.5" y="-21" font-family="Arial" font-size="10.00">rv_counts / rv_conditions</text>
+<text text-anchor="middle" x="199.5" y="-10" font-family="Arial" font-size="10.00">FK batch_id, actor</text>
+</g>
+<!-- batch&#45;&gt;count -->
+<g id="edge13" class="edge">
+<title>batch&#45;&gt;count</title>
+<path fill="none" stroke="#729497" d="M223.75,-72.81C219.55,-63.48 214.29,-51.83 209.75,-41.75"/>
+<polygon fill="#729497" stroke="#729497" points="211.55,-40.64 207.17,-36.03 207.73,-42.36 211.55,-40.64"/>
+</g>
+<!-- req&#45;&gt;alloc -->
+<g id="edge14" class="edge">
+<title>req&#45;&gt;alloc</title>
+<path fill="none" stroke="#729497" d="M487.94,-252.35C441.08,-247.29 381.67,-232.35 348.5,-191 314.05,-148.05 322.38,-78.07 329.81,-42.04"/>
+<polygon fill="#729497" stroke="#729497" points="331.87,-42.45 331.08,-36.14 327.76,-41.57 331.87,-42.45"/>
+</g>
+<!-- req&#45;&gt;mov -->
+<g id="edge15" class="edge">
+<title>req&#45;&gt;mov</title>
+<path fill="none" stroke="#729497" d="M625.1,-245.01C687.25,-235.28 772.13,-217.53 792.5,-191 807.44,-171.54 801.52,-97.53 782.5,-73 768.1,-54.43 746.41,-42.24 724.46,-34.23"/>
+<polygon fill="#729497" stroke="#729497" points="724.93,-32.18 718.58,-32.19 723.55,-36.14 724.93,-32.18"/>
+</g>
+<!-- bills -->
+<g id="node12" class="node">
+<title>bills</title>
+<path fill="#edf6f5" stroke="#7aa7a5" d="M773.5,-191C773.5,-191 677.5,-191 677.5,-191 671.5,-191 665.5,-185 665.5,-179 665.5,-179 665.5,-167 665.5,-167 665.5,-161 671.5,-155 677.5,-155 677.5,-155 773.5,-155 773.5,-155 779.5,-155 785.5,-161 785.5,-167 785.5,-167 785.5,-179 785.5,-179 785.5,-185 779.5,-191 773.5,-191"/>
+<text text-anchor="middle" x="725.5" y="-176" font-family="Arial" font-size="10.00">rv_bills</text>
+<text text-anchor="middle" x="725.5" y="-165" font-family="Arial" font-size="10.00">UNIQUE FK request_id</text>
+</g>
+<!-- req&#45;&gt;bills -->
+<g id="edge16" class="edge">
+<title>req&#45;&gt;bills</title>
+<path fill="none" stroke="#729497" d="M592.75,-236.84C619.49,-224.18 655.91,-206.94 683.84,-193.72"/>
+<polygon fill="#729497" stroke="#729497" points="684.78,-195.6 689.31,-191.13 682.98,-191.8 684.78,-195.6"/>
+<text text-anchor="middle" x="657" y="-211.8" font-family="Arial" font-size="9.00">1:1</text>
+</g>
+<!-- dl -->
+<g id="node14" class="node">
+<title>dl</title>
+<path fill="#edf6f5" stroke="#7aa7a5" d="M640,-191C640,-191 501,-191 501,-191 495,-191 489,-185 489,-179 489,-179 489,-167 489,-167 489,-161 495,-155 501,-155 501,-155 640,-155 640,-155 646,-155 652,-161 652,-167 652,-167 652,-179 652,-179 652,-185 646,-191 640,-191"/>
+<text text-anchor="middle" x="570.5" y="-176" font-family="Arial" font-size="10.00">rv_deliveries</text>
+<text text-anchor="middle" x="570.5" y="-165" font-family="Arial" font-size="10.00">UNIQUE FK request_id; agent_id</text>
+</g>
+<!-- req&#45;&gt;dl -->
+<g id="edge17" class="edge">
+<title>req&#45;&gt;dl</title>
+<path fill="none" stroke="#729497" d="M559.54,-236.64C561.57,-225.03 564.27,-209.63 566.48,-197"/>
+<polygon fill="#729497" stroke="#729497" points="568.55,-197.32 567.52,-191.05 564.41,-196.6 568.55,-197.32"/>
+<text text-anchor="middle" x="570" y="-211.8" font-family="Arial" font-size="9.00">1:1</text>
+</g>
+<!-- ret -->
+<g id="node15" class="node">
+<title>ret</title>
+<path fill="#edf6f5" stroke="#7aa7a5" d="M463.5,-191C463.5,-191 367.5,-191 367.5,-191 361.5,-191 355.5,-185 355.5,-179 355.5,-179 355.5,-167 355.5,-167 355.5,-161 361.5,-155 367.5,-155 367.5,-155 463.5,-155 463.5,-155 469.5,-155 475.5,-161 475.5,-167 475.5,-167 475.5,-179 475.5,-179 475.5,-185 469.5,-191 463.5,-191"/>
+<text text-anchor="middle" x="415.5" y="-176" font-family="Arial" font-size="10.00">rv_returns</text>
+<text text-anchor="middle" x="415.5" y="-165" font-family="Arial" font-size="10.00">UNIQUE FK request_id</text>
+</g>
+<!-- req&#45;&gt;ret -->
+<g id="edge18" class="edge">
+<title>req&#45;&gt;ret</title>
+<path fill="none" stroke="#729497" d="M526.25,-236.84C504.23,-224.34 474.32,-207.37 451.14,-194.22"/>
+<polygon fill="#729497" stroke="#729497" points="451.95,-192.27 445.7,-191.13 449.88,-195.92 451.95,-192.27"/>
+<text text-anchor="middle" x="501" y="-211.8" font-family="Arial" font-size="9.00">1:1</text>
+</g>
+<!-- pay -->
+<g id="node13" class="node">
+<title>pay</title>
+<path fill="#edf6f5" stroke="#7aa7a5" d="M763.5,-109C763.5,-109 687.5,-109 687.5,-109 681.5,-109 675.5,-103 675.5,-97 675.5,-97 675.5,-85 675.5,-85 675.5,-79 681.5,-73 687.5,-73 687.5,-73 763.5,-73 763.5,-73 769.5,-73 775.5,-79 775.5,-85 775.5,-85 775.5,-97 775.5,-97 775.5,-103 769.5,-109 763.5,-109"/>
+<text text-anchor="middle" x="725.5" y="-94" font-family="Arial" font-size="10.00">rv_payments</text>
+<text text-anchor="middle" x="725.5" y="-83" font-family="Arial" font-size="10.00">UNIQUE FK bill_id</text>
+</g>
+<!-- bills&#45;&gt;pay -->
+<g id="edge19" class="edge">
+<title>bills&#45;&gt;pay</title>
+<path fill="none" stroke="#729497" d="M725.5,-154.64C725.5,-143.14 725.5,-127.9 725.5,-115.34"/>
+<polygon fill="#729497" stroke="#729497" points="727.6,-115.05 725.5,-109.05 723.4,-115.05 727.6,-115.05"/>
+<text text-anchor="middle" x="732" y="-129.8" font-family="Arial" font-size="9.00">1:1</text>
+</g>
+</g>
+</svg>
+<figcaption>Figure 2 — Main relationships. Each arrow points from parent key to dependent record; 1:N unless marked 1:1.</figcaption></figure><p>Existing tables are retained. New tables have explicit relationships and constraints; the schema in <code>review/core.py</code> is the definitive data dictionary. Product and supplier archival is preferred to deletion when historical references exist. A single PO has one product and one receipt/batch in this classroom scope.</p><h2 id="s11"><span>11</span> Architecture</h2><figure><svg width="418pt" height="419pt"
+ viewBox="0.00 0.00 417.50 419.00" xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink">
+<g id="graph0" class="graph" transform="scale(1 1) rotate(0) translate(4 415)">
+<title>G</title>
+<polygon fill="white" stroke="transparent" points="-4,4 -4,-415 413.5,-415 413.5,4 -4,4"/>
+<!-- ui -->
+<g id="node1" class="node">
+<title>ui</title>
+<path fill="#edf6f5" stroke="#7aa7a5" d="M299.5,-411C299.5,-411 138.5,-411 138.5,-411 132.5,-411 126.5,-405 126.5,-399 126.5,-399 126.5,-387 126.5,-387 126.5,-381 132.5,-375 138.5,-375 138.5,-375 299.5,-375 299.5,-375 305.5,-375 311.5,-381 311.5,-387 311.5,-387 311.5,-399 311.5,-399 311.5,-405 305.5,-411 299.5,-411"/>
+<text text-anchor="middle" x="219" y="-396.4" font-family="Arial" font-size="12.00">Browser</text>
+<text text-anchor="middle" x="219" y="-383.4" font-family="Arial" font-size="12.00">HTML · Jinja · CSS · JavaScript</text>
+</g>
+<!-- auth -->
+<g id="node2" class="node">
+<title>auth</title>
+<path fill="#edf6f5" stroke="#7aa7a5" d="M315.5,-328C315.5,-328 122.5,-328 122.5,-328 116.5,-328 110.5,-322 110.5,-316 110.5,-316 110.5,-304 110.5,-304 110.5,-298 116.5,-292 122.5,-292 122.5,-292 315.5,-292 315.5,-292 321.5,-292 327.5,-298 327.5,-304 327.5,-304 327.5,-316 327.5,-316 327.5,-322 321.5,-328 315.5,-328"/>
+<text text-anchor="middle" x="219" y="-313.4" font-family="Arial" font-size="12.00">Existing Flask application</text>
+<text text-anchor="middle" x="219" y="-300.4" font-family="Arial" font-size="12.00">Session · CSRF · Employee approval</text>
+</g>
+<!-- ui&#45;&gt;auth -->
+<g id="edge1" class="edge">
+<title>ui&#45;&gt;auth</title>
+<path fill="none" stroke="#729497" d="M219,-367.67C219,-357.42 219,-345.51 219,-335.27"/>
+<polygon fill="#729497" stroke="#729497" points="216.55,-367.82 219,-374.82 221.45,-367.82 216.55,-367.82"/>
+<polygon fill="#729497" stroke="#729497" points="221.45,-335.15 219,-328.15 216.55,-335.15 221.45,-335.15"/>
+<text text-anchor="middle" x="274.5" y="-349" font-family="Arial" font-size="10.00">HTTP request / response</text>
+</g>
+<!-- adapter -->
+<g id="node3" class="node">
+<title>adapter</title>
+<path fill="#edf6f5" stroke="#7aa7a5" d="M212,-255C212,-255 12,-255 12,-255 6,-255 0,-249 0,-243 0,-243 0,-231 0,-231 0,-225 6,-219 12,-219 12,-219 212,-219 212,-219 218,-219 224,-225 224,-231 224,-231 224,-243 224,-243 224,-249 218,-255 212,-255"/>
+<text text-anchor="middle" x="112" y="-240.4" font-family="Arial" font-size="12.00">review/web.py</text>
+<text text-anchor="middle" x="112" y="-227.4" font-family="Arial" font-size="12.00">Role&#45;scoped pages · POST commands</text>
+</g>
+<!-- auth&#45;&gt;adapter -->
+<g id="edge2" class="edge">
+<title>auth&#45;&gt;adapter</title>
+<path fill="none" stroke="#729497" d="M187.27,-287.94C173.58,-278.86 157.61,-268.27 143.91,-259.17"/>
+<polygon fill="#729497" stroke="#729497" points="186.18,-290.16 193.37,-291.99 188.89,-286.08 186.18,-290.16"/>
+<polygon fill="#729497" stroke="#729497" points="144.98,-256.94 137.79,-255.11 142.27,-261.03 144.98,-256.94"/>
+</g>
+<!-- old -->
+<g id="node7" class="node">
+<title>old</title>
+<path fill="#edf6f5" stroke="#7aa7a5" d="M397.5,-255C397.5,-255 254.5,-255 254.5,-255 248.5,-255 242.5,-249 242.5,-243 242.5,-243 242.5,-231 242.5,-231 242.5,-225 248.5,-219 254.5,-219 254.5,-219 397.5,-219 397.5,-219 403.5,-219 409.5,-225 409.5,-231 409.5,-231 409.5,-243 409.5,-243 409.5,-249 403.5,-255 397.5,-255"/>
+<text text-anchor="middle" x="326" y="-240.4" font-family="Arial" font-size="12.00">Legacy inventory &amp; TQM lab</text>
+<text text-anchor="middle" x="326" y="-227.4" font-family="Arial" font-size="12.00">Preserved independently</text>
+</g>
+<!-- auth&#45;&gt;old -->
+<g id="edge3" class="edge">
+<title>auth&#45;&gt;old</title>
+<path fill="none" stroke="#729497" d="M244.63,-291.99C259.48,-282.14 278.29,-269.66 294.09,-259.17"/>
+<polygon fill="#729497" stroke="#729497" points="295.73,-261.03 300.21,-255.11 293.02,-256.94 295.73,-261.03"/>
+</g>
+<!-- core -->
+<g id="node4" class="node">
+<title>core</title>
+<path fill="#edf6f5" stroke="#7aa7a5" d="M207.5,-182C207.5,-182 16.5,-182 16.5,-182 10.5,-182 4.5,-176 4.5,-170 4.5,-170 4.5,-158 4.5,-158 4.5,-152 10.5,-146 16.5,-146 16.5,-146 207.5,-146 207.5,-146 213.5,-146 219.5,-152 219.5,-158 219.5,-158 219.5,-170 219.5,-170 219.5,-176 213.5,-182 207.5,-182"/>
+<text text-anchor="middle" x="112" y="-167.4" font-family="Arial" font-size="12.00">review/core.py</text>
+<text text-anchor="middle" x="112" y="-154.4" font-family="Arial" font-size="12.00">State rules · validation · atomic writes</text>
+</g>
+<!-- adapter&#45;&gt;core -->
+<g id="edge4" class="edge">
+<title>adapter&#45;&gt;core</title>
+<path fill="none" stroke="#729497" d="M112,-211.65C112,-204.49 112,-196.66 112,-189.49"/>
+<polygon fill="#729497" stroke="#729497" points="109.55,-211.81 112,-218.81 114.45,-211.81 109.55,-211.81"/>
+<polygon fill="#729497" stroke="#729497" points="114.45,-189.03 112,-182.03 109.55,-189.03 114.45,-189.03"/>
+</g>
+<!-- sql -->
+<g id="node5" class="node">
+<title>sql</title>
+<path fill="#edf6f5" stroke="#7aa7a5" d="M190.5,-109C190.5,-109 33.5,-109 33.5,-109 27.5,-109 21.5,-103 21.5,-97 21.5,-97 21.5,-85 21.5,-85 21.5,-79 27.5,-73 33.5,-73 33.5,-73 190.5,-73 190.5,-73 196.5,-73 202.5,-79 202.5,-85 202.5,-85 202.5,-97 202.5,-97 202.5,-103 196.5,-109 190.5,-109"/>
+<text text-anchor="middle" x="112" y="-94.4" font-family="Arial" font-size="12.00">SQLite</text>
+<text text-anchor="middle" x="112" y="-81.4" font-family="Arial" font-size="12.00">Legacy tables + new rv_ tables</text>
+</g>
+<!-- core&#45;&gt;sql -->
+<g id="edge5" class="edge">
+<title>core&#45;&gt;sql</title>
+<path fill="none" stroke="#729497" d="M112,-138.65C112,-131.49 112,-123.66 112,-116.49"/>
+<polygon fill="#729497" stroke="#729497" points="109.55,-138.81 112,-145.81 114.45,-138.81 109.55,-138.81"/>
+<polygon fill="#729497" stroke="#729497" points="114.45,-116.03 112,-109.03 109.55,-116.03 114.45,-116.03"/>
+</g>
+<!-- evidence -->
+<g id="node6" class="node">
+<title>evidence</title>
+<path fill="#edf6f5" stroke="#7aa7a5" d="M153.5,-36C153.5,-36 70.5,-36 70.5,-36 64.5,-36 58.5,-30 58.5,-24 58.5,-24 58.5,-12 58.5,-12 58.5,-6 64.5,0 70.5,0 70.5,0 153.5,0 153.5,0 159.5,0 165.5,-6 165.5,-12 165.5,-12 165.5,-24 165.5,-24 165.5,-30 159.5,-36 153.5,-36"/>
+<text text-anchor="middle" x="112" y="-21.4" font-family="Arial" font-size="12.00">Audit / KPI / CSV</text>
+<text text-anchor="middle" x="112" y="-8.4" font-family="Arial" font-size="12.00">Test evidence</text>
+</g>
+<!-- sql&#45;&gt;evidence -->
+<g id="edge6" class="edge">
+<title>sql&#45;&gt;evidence</title>
+<path fill="none" stroke="#729497" d="M112,-72.81C112,-63.92 112,-52.91 112,-43.17"/>
+<polygon fill="#729497" stroke="#729497" points="114.45,-43.03 112,-36.03 109.55,-43.03 114.45,-43.03"/>
+</g>
+</g>
+</svg>
+<figcaption>Figure 3 — Flask layered architecture and data communication</figcaption></figure><p>Flask continues to serve the web application. Existing staff registration and login are reused; the new logic is implemented as a small independent service layer so it can be tested against SQLite without a web server. Responsive CSS and native browser controls are used rather than React Native to minimize dependencies.</p><h2 id="s12"><span>12</span> FMEA and RPN</h2><p>RPN = severity × occurrence × detection (ratings 1–10). The following ratings are initial illustrative planning judgments, not observed occurrence frequencies. Reassess them using collected evidence.</p><div class="tablewrap"><table><thead><tr><th>Failure</th><th>Effect</th><th>Cause</th><th>S</th><th>O</th><th>D</th><th>RPN</th><th>Proposed control</th></tr></thead><tbody><tr><td>Wrong batch allocation</td><td>Incorrect fictional allocation</td><td>Unsorted/held/expired stock</td><td>9</td><td>4</td><td>6</td><td>216</td><td>Eligibility check and FEFO query</td></tr><tr><td>Unauthorized change</td><td>Unreliable approvals</td><td>Excess privileges</td><td>9</td><td>4</td><td>6</td><td>216</td><td>Server RBAC + object ownership</td></tr><tr><td>Duplicate GRN</td><td>Inflated stock</td><td>Repeated submit</td><td>8</td><td>5</td><td>5</td><td>200</td><td>Unique PO receipt + token + state guard</td></tr><tr><td>Unexplained stock correction</td><td>Ledger mismatch</td><td>Overwrite count</td><td>8</td><td>4</td><td>5</td><td>160</td><td>Observed count, admin adjustment and reason</td></tr><tr><td>Incomplete verification</td><td>Invalid training request</td><td>Missing token/role check</td><td>8</td><td>4</td><td>5</td><td>160</td><td>Token/status check and role gate</td></tr><tr><td>Storage hold ignored</td><td>Ineligible training unit</td><td>Condition exception</td><td>8</td><td>3</td><td>6</td><td>144</td><td>Hold status and recheck before handoff</td></tr><tr><td>Interrupted transaction</td><td>Partial update</td><td>Database error</td><td>8</td><td>3</td><td>5</td><td>120</td><td>Atomic transactions and rollback</td></tr><tr><td>Incorrect bill</td><td>Settlement discrepancy</td><td>Price edits or repeated payment</td><td>7</td><td>4</td><td>4</td><td>112</td><td>Snapshot points, unique bill and exact amount</td></tr></tbody></table></div><h2 id="s13"><span>13</span> Initial TQM plan: controls, fishbone, Pareto and PDCA</h2><p><b>Poka-Yoke:</b> unique keys and request tokens prevent repeat writes; server roles and record ownership prevent unauthorized operations; state transitions and eligible stock checks prevent invalid sequences; count reconciliation prevents unexplained stock changes. Browser confirmations supplement rather than replace server checks.</p><figure><svg viewBox="0 0 850 340" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Fishbone root cause analysis"><g fill="none" stroke="#305363" stroke-width="2.5"><path d="M32 170 H672 l-9 -6 m9 6 l-9 6"/><path d="M160 60 L250 170 M365 60 L455 170 M570 60 L660 170 M160 280 L250 170 M365 280 L455 170 M570 280 L660 170"/><path d="M83 101 H193 M288 101 H398 M493 101 H603 M83 240 H193 M288 240 H398 M493 240 H603"/></g><g font-family="Arial" fill="#087f78" font-size="17" font-weight="bold" text-anchor="middle"><text x="150" y="35">People</text><text x="355" y="35">Process</text><text x="560" y="35">Data</text><text x="150" y="313">Technology</text><text x="355" y="313">Measurement</text><text x="560" y="313">Policy</text></g><g font-family="Arial" fill="#17354a" font-size="13"><text x="83" y="90">Unclear authority</text><text x="288" y="90">Skipped approval</text><text x="493" y="90">Duplicate receipt</text><text x="83" y="231">Repeated request</text><text x="288" y="231">Missing count</text><text x="493" y="231">Untracked change</text></g><rect x="680" y="139" width="165" height="64" rx="8" fill="#eaf5f3" stroke="#087f78"/><text x="762" y="163" text-anchor="middle" fill="#17354a" font-family="Arial" font-size="15" font-weight="bold"><tspan x="762">Unreliable</tspan><tspan x="762" dy="19">transaction records</tspan></text></svg><figcaption>Figure 4 — Candidate root causes of unreliable transactions; hypotheses, not measured causes.</figcaption></figure><p><b>Pareto:</b> the Quality &amp; evidence page groups actual blocked command records by cause and calculates cumulative share. The source records distinguish accepted commands from blocked attempts. This measures rule violations in a training environment, not actual clinical errors.</p><p><b>PDCA:</b> Plan the error-prevention objective; Do implement constraints; Check compare controlled tests and count discrepancies; Act retain controls and repeat testing. The observed trial appears in Section 17.</p><h2 id="s14"><span>14</span> Review 2 — implementation coverage</h2><div class="tablewrap"><table><thead><tr><th>Requirement</th><th>Evidence in delivered source</th><th>Verification</th></tr></thead><tbody><tr><td>1. Login/RBAC</td><td>Existing login + seven training roles</td><td>Core role and scope tests pass; actual Flask login pending</td></tr><tr><td>2. Core CRUD</td><td>Product/supplier create, read, edit, archive; stateful transactions</td><td>Core tests; web form submission pending</td></tr><tr><td>3. Database</td><td>SQLite rv_ schema, FK constraints and atomic commands</td><td>FK check zero violations in trial</td></tr><tr><td>4. End-to-end</td><td>PO → GRN → allocation → demo bill → return</td><td>Executed isolated trial</td></tr><tr><td>5. Integration</td><td>Dependent rows and stock ledger committed atomically</td><td>FEFO and return tests pass</td></tr><tr><td>6. Validation</td><td>Quantity, codes, states, references and roles</td><td>Negative tests pass</td></tr><tr><td>7. Poka-Yoke</td><td>Duplicate, expiry, hold, role, payment and stock guards</td><td>Negative cases recorded</td></tr><tr><td>8. Audit</td><td>Actor, action, detail, result, time and stock reasons</td><td>Actual CSV evidence</td></tr><tr><td>9. Reports/dashboard</td><td>Live counts, alerts, Pareto and CSV</td><td>Queries tested; Flask browser pending</td></tr><tr><td>10. Test cases</td><td>15 executed core tests + included Flask tests</td><td>15 core tests pass; Flask tests not run</td></tr><tr><td>11. KPI</td><td>Recorded trial actions, counts, payments, processing time</td><td>trial_evidence.json</td></tr><tr><td>12. PDCA</td><td>Controlled reference comparison and repeat count</td><td>Trial data; no field baseline</td></tr></tbody></table></div><h2 id="s15"><span>15</span> Demonstrated database transaction chain</h2><div class="kpis"><div><span>Received units</span><strong>11</strong></div><div><span>Allocated units</span><strong>5</strong></div><div><span>Bill points</span><strong>60</strong></div><div><span>Refund points</span><strong>60</strong></div></div><div class="tablewrap"><table><thead><tr><th>Stage</th><th>Recorded trial result</th></tr></thead><tbody><tr><td>Two received batches</td><td>8 and 3 units; total 11</td></tr><tr><td>FEFO allocation</td><td>3 from B-2 (expiry 2027-01-16); 2 from B-1 (expiry 2027-04-16)</td></tr><tr><td>Available after allocation</td><td>6</td></tr><tr><td>Bill and recorded payment</td><td>60 demo points</td></tr><tr><td>Delivery and return</td><td>Final status Returned; 60 demo points settled; no usable restock</td></tr><tr><td>Observed count and correction</td><td>System 6; observed 5; corrected balance 5; repeat observation matches</td></tr><tr><td>Foreign-key check</td><td>0 violations</td></tr></tbody></table></div><p>These are records created by actual commands against a temporary SQLite database. See <code>trial_audit.csv</code> and <code>trial_stock_ledger.csv</code>. They are not fabricated transaction screenshots or live pharmacy data.</p><h2 id="s16"><span>16</span> Executed test cases and results</h2><div class="tablewrap"><table><thead><tr><th>Test</th><th>Case</th><th>Expected and observed result</th><th>Actual status</th></tr></thead><tbody><tr><td>01</td><td>End-to-end and FEFO/refund</td><td>Exact allocation split, stock, bill, return and FK consistency</td><td>PASS</td></tr><tr><td>02</td><td>Duplicate receipt / replay</td><td>One receipt and one inventory update</td><td>PASS</td></tr><tr><td>03</td><td>Wrong quantity / expired receipt</td><td>No GRN written; state unchanged</td><td>PASS</td></tr><tr><td>04</td><td>Held and expired batches</td><td>Unavailable units excluded; valid batch selected</td><td>PASS</td></tr><tr><td>05</td><td>Role and ownership</td><td>Unauthorized and cross-scope commands blocked</td><td>PASS</td></tr><tr><td>06</td><td>Token / locked product / stock</td><td>Invalid cases blocked</td><td>PASS</td></tr><tr><td>07</td><td>Billing, payment, delivery</td><td>State, amount and assignment rules enforced</td><td>PASS</td></tr><tr><td>08</td><td>Count and hold</td><td>Correction requires count and admin; hold retained</td><td>PASS</td></tr><tr><td>09</td><td>Maintenance and revocation</td><td>Non-admin changes paused; revoked role blocked</td><td>PASS</td></tr><tr><td>10</td><td>Master validation/archive</td><td>Duplicate and invalid entries blocked; archived product unavailable</td><td>PASS</td></tr><tr><td>11</td><td>Cancellation/audit</td><td>Cancelled order cannot be received; rejection recorded</td><td>PASS</td></tr><tr><td>12</td><td>Backup/integrity</td><td>SQLite backup preserves balance and integrity</td><td>PASS</td></tr><tr><td>13</td><td>PDCA/live counts</td><td>Four stage records; audit totals correct</td><td>PASS</td></tr><tr><td>14</td><td>Price snapshot and paid cancellation</td><td>Original points preserved; reversal and refund recorded</td><td>PASS</td></tr><tr><td>15</td><td>Hold after allocation</td><td>Later bill blocked; reversal keeps stock held</td><td>PASS</td></tr></tbody></table></div><p>Run <code>python -m unittest discover -s tests -p test_review_core.py -v</code>. See <code>test_results.txt</code> for the actual run. Full Flask integration tests require dependencies on the laptop and remain pending.</p><h2 id="s17"><span>17</span> Measured KPIs and PDCA evidence</h2><div class="tablewrap"><table><thead><tr><th>KPI</th><th>Observed trial value</th><th>Interpretation</th></tr></thead><tbody><tr><td>Blocked-attempt share</td><td>6/34 (17.6%)</td><td>Includes intentionally invalid tests; not real error rate</td></tr><tr><td>Exact count observations</td><td>1/2 (50%)</td><td>One discrepancy and one corrected repeat count</td></tr><tr><td>Billing discrepancy</td><td>0/1</td><td>One recorded payment, no mismatch accepted</td></tr><tr><td>Condition hold observations</td><td>0/2</td><td>Trial condition records only</td></tr><tr><td>Expired stock loss proxy</td><td>0 units</td><td>Stock exposure, not financial loss</td></tr><tr><td>Average verification time</td><td>0.00 s</td><td>Coarse timestamps in automated trial; not a real waiting-time measure</td></tr><tr><td>Mean command time</td><td>0.162 ms</td><td>Measured in isolated core; not browser response time</td></tr></tbody></table></div><div class="tablewrap"><table><thead><tr><th>Selected invalid case</th><th>Unguarded reference</th><th>Guarded workflow</th></tr></thead><tbody><tr><td>Unauthorized approval</td><td>Accepted</td><td>Blocked</td></tr><tr><td>Duplicate receipt</td><td>Accepted</td><td>Blocked</td></tr><tr><td>Missing verification token</td><td>Accepted</td><td>Blocked</td></tr><tr><td>Out-of-sequence bill</td><td>Accepted</td><td>Blocked</td></tr><tr><td>Negative request</td><td>Accepted</td><td>Blocked</td></tr><tr><td>Insufficient stock</td><td>Accepted</td><td>Blocked</td></tr></tbody></table></div><div class="note"><b>PDCA interpretation:</b> a deliberately unguarded reference records six invalid events without validation; the actual guarded SQLite workflow blocked all six. The comparison demonstrates the implemented controls under selected training cases only. It is not a measurement of the old website or a real pharmacy. Stock count accuracy improved from one mismatch (system 6, observed 5 across the remaining batch) to a matching repeat count after authorized correction. Further evidence should use real consenting reviewer task times and measured usability errors.</div><h2 id="s18"><span>18</span> Demonstration checklist and remaining work</h2><p>Extract the ZIP into a fresh folder. Open the inner folder containing <code>app.py</code> in VS Code. Use the README for installation, role setup, backup and demo steps. Use two browser profiles or sign out between roles.</p><ol><li>Admin: show existing overview and Review 1 &amp; 2 workspace; approve roles and demonstrate blocked access.</li><li>Inventory manager: create a fictional PO. Admin approves; supplier acknowledges; inventory manager receives it into a batch.</li><li>Repeat with another expiry. Show the batch ledger and reorder list.</li><li>Customer: create a fictional training request. Simulated pharmacist: record check and allocate. Show the allocation ledger and reduced balance.</li><li>Cashier: create demo bill and record exact points; assign agent. Agent confirms status. Customer requests a return; cashier settles points.</li><li>Admin: show audit, blocked attempts, count reconciliation, live KPI values and PDCA. Demonstrate a duplicate receipt or incorrect payment being blocked.</li><li>Run tests and compare outputs with this report. Record actual browser results before describing the review as complete.</li></ol><h3>Scope limitations and pending checks</h3><p>Review 1 design material covers all thirteen requested items. Review 2 business logic and isolated database tests are implemented, but the actual Flask runtime, live installation and hosting were not verified here because Flask/Werkzeug were unavailable in this environment. The professor's Excel attachment is absent. Legacy stock is not imported into the new batch ledger, and existing desktop writes are not synchronized with the training workflow. Single-item orders, simulated storage condition observations, no supplier payment integration, no actual clinical checks, no real prescription handling, no real payment or delivery and no physical product handling are intentional limits. Usability field testing and a measured historical baseline are still needed; do not present the controlled reference as historical evidence. Public deployment requires security review and hosting configuration. No Git commits or review approval are claimed.</p><footer>Primary reference: TQM PROJECT — General Review — Review 1 and 2, pages 2–4, 10–11 and 17–19. Implementation: Pharmacy Handler consolidated baseline with new review module.</footer></main></body></html>
